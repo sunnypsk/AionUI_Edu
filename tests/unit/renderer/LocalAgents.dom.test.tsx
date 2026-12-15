@@ -435,7 +435,7 @@ describe('LocalAgents', () => {
   it('shows only Codex in the Edu agent settings page', () => {
     mockMatchMedia();
     useManagedAgents.mockReturnValue({ agents: [...makeAgents(), codexAgent], refreshCatalog: vi.fn() });
-    renderSettings();
+    renderAdvancedSettings();
     expect(screen.getByText('Codex CLI')).toBeInTheDocument();
     expect(screen.queryByText('Aion CLI')).not.toBeInTheDocument();
     expect(screen.queryByTestId('btn-add-custom-agent')).not.toBeInTheDocument();
@@ -522,6 +522,11 @@ function mockMatchMedia() {
       dispatchEvent: vi.fn(),
     }))
   );
+}
+
+function renderAdvancedSettings() {
+  renderSettings();
+  fireEvent.click(screen.getByText('settings.advancedSettings'));
 }
 
 function renderSettings() {
@@ -690,7 +695,7 @@ describe('WebUI Codex account and SOCKS5 controls', () => {
 
   it('keeps stored proxy credentials on a save with an empty replacement field', async () => {
     vi.mocked(ipcBridge.webRuntime.saveNetworkProxy.invoke).mockResolvedValue(proxyStatus);
-    renderSettings();
+    renderAdvancedSettings();
     await waitFor(() => expect(screen.getByRole('switch', { name: 'codex.proxy.enable' })).toBeChecked());
     fireEvent.click(screen.getByRole('button', { name: 'codex.proxy.save' }));
     await waitFor(() => expect(ipcBridge.webRuntime.saveNetworkProxy.invoke).toHaveBeenCalledWith({ enabled: true }));
@@ -699,7 +704,7 @@ describe('WebUI Codex account and SOCKS5 controls', () => {
 
   it('shows failed proxy saves without claiming the active route changed', async () => {
     vi.mocked(ipcBridge.webRuntime.saveNetworkProxy.invoke).mockRejectedValue(new Error('invalid'));
-    renderSettings();
+    renderAdvancedSettings();
     await waitFor(() => expect(screen.getByRole('switch', { name: 'codex.proxy.enable' })).toBeChecked());
     fireEvent.click(screen.getByRole('button', { name: 'codex.proxy.save' }));
     await waitFor(() => expect(messageError).toHaveBeenCalledWith('codex.proxy.saveFailed'));
@@ -711,7 +716,7 @@ describe('WebUI Codex account and SOCKS5 controls', () => {
       ...proxyStatus,
       managedByEnvironment: true,
     });
-    renderSettings();
+    renderAdvancedSettings();
     await waitFor(() => expect(screen.getByText('codex.proxy.environmentManaged')).toBeInTheDocument());
     expect(screen.getByRole('switch', { name: 'codex.proxy.enable' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'codex.proxy.save' })).toBeDisabled();
@@ -723,7 +728,7 @@ describe('WebUI Codex account and SOCKS5 controls', () => {
       configured: { state: 'success', elapsedMs: 30 },
       configuredSource: 'saved',
     });
-    renderSettings();
+    renderAdvancedSettings();
     const button = await screen.findByRole('button', { name: 'codex.proxy.test' });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
@@ -739,7 +744,7 @@ describe('WebUI Codex account and SOCKS5 controls', () => {
       configured: { state: 'failed', reason: 'authentication', elapsedMs: 50 },
       configuredSource: 'input',
     });
-    renderSettings();
+    renderAdvancedSettings();
     await waitFor(() => expect(screen.getByLabelText('codex.proxy.url')).toBeEnabled());
     fireEvent.change(screen.getByLabelText('codex.proxy.url'), {
       target: { value: 'socks5://user:secret@192.0.2.2:1080' },
@@ -764,7 +769,7 @@ describe('WebUI Codex account and SOCKS5 controls', () => {
       configured: { state: 'success', elapsedMs: 10 },
       configuredSource: 'environment',
     });
-    renderSettings();
+    renderAdvancedSettings();
     await waitFor(() => expect(screen.getByRole('button', { name: 'codex.proxy.test' })).toBeEnabled());
     expect(screen.getByRole('button', { name: 'codex.proxy.save' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'codex.proxy.test' }));
@@ -779,7 +784,7 @@ describe('WebUI Codex account and SOCKS5 controls', () => {
           rejectTest = reject;
         })
     );
-    renderSettings();
+    renderAdvancedSettings();
     const button = await screen.findByRole('button', { name: 'codex.proxy.test' });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
@@ -800,7 +805,7 @@ describe('WebUI Codex account and SOCKS5 controls', () => {
       canInstall: true,
       installation: { phase: 'idle', targetVersion: null },
     });
-    renderSettings();
+    renderAdvancedSettings();
     await waitFor(() => expect(screen.getByText('0.163.0')).toBeInTheDocument());
     expect(ipcBridge.webRuntime.codexCheckUpdate.invoke).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'codex.updates.check' }));
@@ -819,7 +824,7 @@ describe('WebUI Codex account and SOCKS5 controls', () => {
         canInstall: true,
         installation: { phase: 'idle', targetVersion: null },
       });
-    renderSettings();
+    renderAdvancedSettings();
     await waitFor(() => expect(screen.getByRole('button', { name: 'codex.updates.check' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'codex.updates.check' }));
     await waitFor(() => expect(screen.getByText('codex.updates.checkFailed')).toBeInTheDocument());
@@ -829,7 +834,7 @@ describe('WebUI Codex account and SOCKS5 controls', () => {
   });
 
   it('disables installation until a newer stable version has been found', async () => {
-    renderSettings();
+    renderAdvancedSettings();
     await waitFor(() => expect(screen.getByText('0.163.0')).toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'codex.updates.install' })).toBeDisabled();
   });
@@ -848,7 +853,7 @@ describe('WebUI Codex account and SOCKS5 controls', () => {
       ...status,
       installation: { phase: 'downloading', targetVersion: '0.164.0' },
     });
-    renderSettings();
+    renderAdvancedSettings();
     await waitFor(() => expect(screen.getByRole('button', { name: 'codex.updates.install' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'codex.updates.install' }));
     await waitFor(() => expect(screen.getByText('codex.updates.downloading')).toBeInTheDocument());
@@ -865,7 +870,7 @@ describe('WebUI Codex account and SOCKS5 controls', () => {
       installation: { phase: 'idle', targetVersion: null },
     });
     vi.mocked(ipcBridge.webRuntime.codexInstallUpdate.invoke).mockRejectedValue(new Error('offline'));
-    renderSettings();
+    renderAdvancedSettings();
     await waitFor(() => expect(screen.getByRole('button', { name: 'codex.updates.install' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'codex.updates.install' }));
     await waitFor(() => expect(screen.getByText('codex.updates.installFailed')).toBeInTheDocument());
@@ -886,7 +891,7 @@ describe('WebUI Codex account and SOCKS5 controls', () => {
 
   it('requires manual selection and disables protected version checkboxes', async () => {
     vi.mocked(ipcBridge.webRuntime.codexVersions.invoke).mockResolvedValue(inventory);
-    renderSettings();
+    renderAdvancedSettings();
     await waitFor(() => expect(screen.getByText('codex.versions.inUse')).toBeInTheDocument());
     expect(screen.getAllByRole('checkbox').filter((checkbox) => checkbox.hasAttribute('disabled'))).toHaveLength(3);
     expect(screen.getByRole('button', { name: 'codex.versions.cleanup' })).toBeDisabled();
@@ -900,7 +905,7 @@ describe('WebUI Codex account and SOCKS5 controls', () => {
       retained: [],
       inventory: { ...inventory, versions: inventory.versions.slice(0, 3) },
     });
-    renderSettings();
+    renderAdvancedSettings();
     await waitFor(() => expect(screen.getAllByRole('checkbox')).toHaveLength(4));
     fireEvent.click(screen.getAllByRole('checkbox').find((checkbox) => !checkbox.hasAttribute('disabled'))!);
     fireEvent.click(screen.getByRole('button', { name: 'codex.versions.cleanup' }));
@@ -913,7 +918,7 @@ describe('WebUI Codex account and SOCKS5 controls', () => {
 
   it('pauses cleanup if the server cannot confirm process use', async () => {
     vi.mocked(ipcBridge.webRuntime.codexVersions.invoke).mockResolvedValue({ ...inventory, inspectionComplete: false });
-    renderSettings();
+    renderAdvancedSettings();
     await waitFor(() => expect(screen.getByText('codex.versions.inspectionFailed')).toBeInTheDocument());
     expect(screen.getAllByRole('checkbox').every((checkbox) => checkbox.hasAttribute('disabled'))).toBe(true);
   });
@@ -921,7 +926,7 @@ describe('WebUI Codex account and SOCKS5 controls', () => {
   it('shows a failed cleanup and allows a retry without losing the selected version', async () => {
     vi.mocked(ipcBridge.webRuntime.codexVersions.invoke).mockResolvedValue(inventory);
     vi.mocked(ipcBridge.webRuntime.codexCleanupVersions.invoke).mockRejectedValue(new Error('private diagnostic'));
-    renderSettings();
+    renderAdvancedSettings();
     await waitFor(() => expect(screen.getAllByRole('checkbox')).toHaveLength(4));
     fireEvent.click(screen.getAllByRole('checkbox').find((checkbox) => !checkbox.hasAttribute('disabled'))!);
     fireEvent.click(screen.getByRole('button', { name: 'codex.versions.cleanup' }));
