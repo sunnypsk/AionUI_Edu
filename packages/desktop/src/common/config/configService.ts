@@ -160,11 +160,11 @@ class ConfigServiceImpl {
 export const configService = new ConfigServiceImpl();
 
 /** Read the saved defaults at the send boundary, ignoring stale assistant preferences. */
-export function readCodexSettings(): CodexSettings {
+export function readCodexSettings(defaultModel: string = DEFAULT_CODEX_SETTINGS.model): CodexSettings {
   const saved = configService.get('codex.settings');
   const model = typeof saved?.model === 'string' ? saved.model.trim() : '';
   return {
-    model: isCodexModelId(model) ? model : DEFAULT_CODEX_SETTINGS.model,
+    model: isCodexModelId(model) ? model : defaultModel,
     reasoningEffort:
       saved?.reasoningEffort === null ||
       (typeof saved?.reasoningEffort === 'string' && saved.reasoningEffort.trim().length > 0)

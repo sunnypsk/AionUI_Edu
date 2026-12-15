@@ -6,7 +6,7 @@ import { errorKey } from '@/renderer/pages/listening/data/status';
 import styles from '@/renderer/pages/listening/ListeningPage.module.css';
 
 /**
- * Explain which audio tools are ready. A missing transcription key is informational: teachers can
+ * Explain which audio tools are ready. An unavailable Codex account is informational: teachers can
  * still keep the original audio, replace ranges by hand and make the MP3 without it.
  */
 export function CapabilityBanner({
@@ -25,7 +25,7 @@ export function CapabilityBanner({
     !tts.available && ['tts', tts.reason],
     !render.available && ['render', render.reason],
   ].filter((item): item is [string, string | undefined] => !!item);
-  if (!problems.length && transcription.available && transcription.hasKey) return null;
+  if (!problems.length && transcription.available) return null;
   return (
     <div className={styles.banners}>
       <Button size='mini' type='text' onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed}>
@@ -41,7 +41,8 @@ export function CapabilityBanner({
               content={t(errorKey(reason ?? 'AUDIO_UNAVAILABLE'))}
             />
           ))}
-          {!transcription.hasKey ? (
+          {!transcription.available &&
+          (transcription.reason === 'AUDIO_CODEX_LOGIN_REQUIRED' || transcription.hasKey === false) ? (
             <Alert
               type='info'
               content={t('messages.listening.capability.noKey')}

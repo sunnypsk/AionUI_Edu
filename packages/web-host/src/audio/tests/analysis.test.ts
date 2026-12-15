@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AudioManager } from '../manager.js';
 import { agentTask, type AudioOwner, type AudioTask } from '../types.js';
 import { loadProject } from '../track/project.js';
-import type { TranscriptionOptions } from '../providers/gemini.js';
+import type { TranscriptionOptions } from '../providers/transcription.js';
 
 describe('reference analysis tasks', () => {
   let root: string;
@@ -48,8 +48,8 @@ describe('reference analysis tasks', () => {
   const wait = (task: AudioTask) => call({ action: 'wait', task_id: task.id, wait_sec: 5 });
 
   it('publishes a reusable draft, source snapshot and analysis with no key or overwrite', async () => {
-    const first = await wait(await call({ audio_path: 'recording.wav' }));
-    const second = await wait(await call({ audio_path: 'recording.wav' }));
+    const first = await wait(await call({ audio_path: 'recording.wav', transcribe: false }));
+    const second = await wait(await call({ audio_path: 'recording.wav', transcribe: false }));
     const project = await loadProject(owner.workspace, first.projectPath!);
     expect(first).toMatchObject({
       kind: 'analysis',
@@ -94,10 +94,12 @@ describe('reference analysis tasks', () => {
     expect(await manager.listTracks({ ...owner, userId: 'other' }, task.projectPath!)).toEqual([]);
   });
 
-  it('rejects missing input, explicit speech without a key and cross-owner access', async () => {
+  it('rejects missing input, speech with transcription disabled and cross-owner access', async () => {
     await expect(call({})).rejects.toThrow('INVALID_REQUEST');
-    await expect(call({ audio_path: 'recording.wav', mode: 'speech' })).rejects.toThrow('AUDIO_KEY_REQUIRED');
-    const task = await wait(await call({ audio_path: 'recording.wav' }));
+    await expect(call({ audio_path: 'recording.wav', mode: 'speech', transcribe: false })).rejects.toThrow(
+      'INVALID_REQUEST'
+    );
+    const task = await wait(await call({ audio_path: 'recording.wav', transcribe: false }));
     await expect(
       manager.command(
         { ...owner, userId: 'other' },
@@ -131,7 +133,7 @@ describe('reference analysis tasks', () => {
 
   it('preserves an entirely quiet original as an editable clip without altering the input', async () => {
     silences.mockResolvedValue([{ start: 0, end: 12 }]);
-    const task = await wait(await call({ audio_path: 'recording.wav' }));
+    const task = await wait(await call({ audio_path: 'recording.wav', transcribe: false }));
     expect(task).toMatchObject({ status: 'completed' });
     const project = await loadProject(owner.workspace, task.projectPath!);
     expect(project.sections[0].segments[0]).toMatchObject({ type: 'clip', start: 0, end: 12 });

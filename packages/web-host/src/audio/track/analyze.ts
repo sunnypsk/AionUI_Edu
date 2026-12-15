@@ -5,7 +5,7 @@ import { workspaceFile } from '../providers/media.js';
 import { buildProject, speechRegions, type Interval, type Region } from './structure.js';
 import { audioError } from '../types.js';
 import type { AudioIssue, AudioSegment } from '../../../../desktop/src/common/types/platform/audioTools.ts';
-import { AudioTranscriptionError } from '../providers/gemini.js';
+import { AudioTranscriptionError } from '../providers/transcription.js';
 
 // Leave room for MP3 encoder padding so the transcriber never sees an extra near-empty five-minute chunk.
 const TRANSCRIBE_WINDOW = 295;

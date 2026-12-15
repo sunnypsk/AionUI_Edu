@@ -44,7 +44,7 @@
   },
   "dependencies": {
     "@aionui/web-host": "workspace:*",
-    "@openai/codex": "0.163.0",
+    "@openai/codex": "0.177.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {

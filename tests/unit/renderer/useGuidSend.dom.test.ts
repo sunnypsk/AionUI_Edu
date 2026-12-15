@@ -97,6 +97,18 @@ describe('useGuidSend', () => {
     });
   });
 
+  it('defaults new media chats to Astra and respects a saved chat model', async () => {
+    const deps = createDeps();
+    deps.files = [{ kind: 'upload', path: '/uploads/lesson.MP4' }];
+    const { result } = renderHook(() => useGuidSend(deps));
+    await act(async () => result.current.handleSend());
+    expect(createConversationInvokeMock.mock.calls[0][0].assistant.conversation_overrides.model).toBe('gpt-6.3-astra');
+    configService.setLocal('codex.settings', { model: 'gpt-6-astra', reasoningEffort: 'low' });
+    const next = renderHook(() => useGuidSend(deps));
+    await act(async () => next.result.current.handleSend());
+    expect(createConversationInvokeMock.mock.calls[1][0].assistant.conversation_overrides.model).toBe('gpt-6-astra');
+  });
+
   it('uses an attached audio studio project folder as the WebUI workspace', async () => {
     const { Message } = await import('@arco-design/web-react');
     vi.mocked(Message.warning).mockClear();

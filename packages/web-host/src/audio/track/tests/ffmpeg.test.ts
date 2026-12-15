@@ -5,7 +5,8 @@ import path from 'node:path';
 import { expect, it } from 'vitest';
 import { AudioManager } from '../../manager.js';
 import { media, runProcess } from '../../providers/media.js';
-import { MultimodalTranscriber } from '../../providers/gemini.js';
+import { MultimodalTranscriber } from '../../providers/transcription.js';
+import { inspectMedia } from '../../providers/inspection.js';
 import { detectSilences, sourceTrackMedia } from '../ffmpeg.js';
 
 it.runIf(process.env.AIONUI_AUDIO_REFERENCE_TEST === '1')(
@@ -68,19 +69,7 @@ it.runIf(process.env.AIONUI_AUDIO_REFERENCE_TEST === '1')(
     let requests = 0;
     const transcriber = new MultimodalTranscriber(async () => {
       requests++;
-      return Response.json({
-        choices: [
-          {
-            finish_reason: 'stop',
-            message: {
-              content: JSON.stringify({
-                segments: [{ text: '請留意下一題。', startSecond: 0, endSecond: 1 }],
-              }),
-            },
-          },
-        ],
-        usage: { cost: 0 },
-      });
+      return JSON.stringify({ segments: [{ text: '請留意下一題。', startSecond: 0, endSecond: 1 }] });
     });
     const manager = new AudioManager(root, {
       catalog: { resolve: async (id) => ({ id, name: id, audioInput: true, parameters: [], reasoning: [] }) },
@@ -166,7 +155,12 @@ it.runIf(process.env.AIONUI_AUDIO_REFERENCE_TEST === '1')(
       ]);
       const owner = { userId: 'fixture', conversationId: 'fixture', workspace };
       await manager.parentStart(owner, 'event', 'thread');
-      const started = await manager.command(owner, 'analyze_reference_audio', { audio_path: 'original.wav' }, signal);
+      const started = await manager.command(
+        owner,
+        'analyze_reference_audio',
+        { audio_path: 'original.wav', transcribe: false },
+        signal
+      );
       const analysis = await manager.command(
         owner,
         'analyze_reference_audio',
@@ -312,4 +306,54 @@ it.runIf(process.env.AIONUI_AUDIO_REFERENCE_TEST === '1')(
     }
   },
   70000
+);
+
+it.runIf(process.env.AIONUI_AUDIO_REFERENCE_TEST === '1')(
+  'samples real video, extracts audio without overwrite and handles silent footage',
+  async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'aion-movie-'));
+    const signal = AbortSignal.timeout(30000);
+    const make = (name: string, audio: boolean) =>
+      runProcess(
+        process.env.AIONUI_FFMPEG ?? 'ffmpeg',
+        [
+          '-v',
+          'error',
+          '-f',
+          'lavfi',
+          '-i',
+          'color=c=red:s=160x120:d=2',
+          ...(audio ? ['-f', 'lavfi', '-i', 'sine=frequency=880:duration=2'] : []),
+          '-c:v',
+          'mpeg4',
+          path.join(root, name),
+        ],
+        signal
+      );
+    try {
+      await make('sample.mp4', true);
+      await make('silent.mp4', false);
+      const video = await inspectMedia(root, 'inspect_video', { path: 'sample.mp4', frames: 2 }, signal);
+      expect(video.map((part) => part.type)).toEqual(['text', 'text', 'image', 'text', 'image', 'audio']);
+      const silent = await inspectMedia(root, 'inspect_video', { path: 'silent.mp4', frames: 1 }, signal);
+      expect(silent.map((part) => part.type)).toEqual(['text', 'text', 'image']);
+      await expect(inspectMedia(root, 'extract_audio', { path: 'silent.mp4' }, signal)).rejects.toThrow(
+        'AUDIO_NO_AUDIO_STREAM'
+      );
+      const first = await inspectMedia(root, 'extract_audio', { path: 'sample.mp4' }, signal);
+      const second = await inspectMedia(root, 'extract_audio', { path: 'sample.mp4' }, signal);
+      expect(first).not.toEqual(second);
+      if (first[0].type !== 'text') throw new Error('missing output');
+      const track = JSON.parse(first[0].text).path;
+      expect(
+        (await inspectMedia(root, 'listen_audio', { path: track, start: 1, duration: 1 }, signal))[1]
+      ).toMatchObject({ type: 'audio', mimeType: 'audio/mpeg' });
+      await expect(inspectMedia(root, 'listen_audio', { path: track, start: 30 }, signal)).rejects.toThrow(
+        'AUDIO_RANGE_INVALID'
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+  35000
 );

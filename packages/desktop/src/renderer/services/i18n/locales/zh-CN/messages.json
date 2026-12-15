@@ -198,11 +198,11 @@
       "invalid": "部分字段无效。",
       "limit": "同时进行的音频任务太多，请等待其中一项完成。",
       "media": "无法处理音频。",
-      "model": "“设置 → Tools”中的转录模型不支持音频。",
+      "model": "请检查 Codex CLI 版本和 GPT-6.3 Astra 音频使用权限。",
       "projectMissing": "项目文件已不存在。",
       "restarted": "制作音频期间服务器重启，请重新制作。",
       "tooLong": "音频将超过 90 分钟。",
-      "keyRequired": "转录需要 Vercel key。可在“设置 → Tools”中添加，或不使用转录继续。",
+      "keyRequired": "请到“设置 → 智能体”登录 Codex 以启用转录。",
       "unavailable": "音频工具暂时无法使用。请重启服务后再试。",
       "contentFiltered": "云端服务拒绝处理这段音频，系统不会自动重试。",
       "truncated": "云端服务返回的结果不完整，系统不会自动重试。",
@@ -262,7 +262,7 @@
       "issues": "{{count}} 句可能读错",
       "issues_one": "{{count}} 句可能读错",
       "issues_other": "{{count}} 句可能读错",
-      "skipped": "未进行读音检查。在“设置 → Tools”中添加 Vercel key 即可启用。",
+      "skipped": "未做听写核对（QA）。",
       "unaccept": "撤销",
       "notChecked": "未做听写核对（QA）。",
       "incomplete": "听写核对（QA）未完成，部分句子未经核对。"
@@ -405,7 +405,7 @@
       "tools": "音频工具无法使用",
       "tts": "语音合成无法使用",
       "render": "音频制作无法使用",
-      "noKey": "未开启自动转录（未设置 Vercel key）。你仍可保留原音、手动标记及替换，并制作 MP3。",
+      "noKey": "请到“设置 → 智能体”登录 Codex 以启用转录。",
       "openSettings": "打开设置",
       "transcriptionUnavailable": "自动转录暂时无法使用。",
       "show": "显示工具状态",
@@ -504,7 +504,7 @@
     },
     "media": {
       "title": "素材",
-      "upload": "上传音频",
+      "upload": "上传音频或视频",
       "fromText": "从文字",
       "empty": "上传录音或添加文字以开始。",
       "queued": "等待处理…",
@@ -533,7 +533,8 @@
       "fileEmpty": "文件为空。",
       "uploadFailed": "上传失败，请重试。",
       "textRequired": "请先输入文字。",
-      "textTooLarge": "文字过长，请分成较小的部分。"
+      "textTooLarge": "文字过长，请分成较小的部分。",
+      "noAudio": "此文件没有音轨。"
     },
     "chat": {
       "open": "在对话中打开",

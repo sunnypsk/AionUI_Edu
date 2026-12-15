@@ -1374,20 +1374,11 @@
   "openuiDescription": "Permitir que a IA use gráficos, formulários e conteúdo interativo do OpenUI quando útil.",
   "audioTools": {
     "title": "Ferramentas de áudio",
-    "description": "O agente pode transcrever gravações e criar narrações.",
+    "description": "Transcreva gravações com sua conta do Codex. Para perguntas sobre áudio ou vídeo no chat, selecione GPT-6.3 Astra.",
     "model": "Modelo de transcrição",
-    "modelHelp": "Escolha um modelo multimodal Vercel compatível com áudio ou digite seu ID completo. Modelos STT dedicados e de streaming não são compatíveis.",
-    "apiKey": "Chave de API do Vercel AI Gateway",
-    "keyConfigured": "Há uma chave salva. Deixe em branco para mantê-la.",
-    "keyMissing": "A transcrição exige uma chave. O Edge TTS não exige.",
-    "keyPlaceholder": "Digite uma nova chave",
-    "newTasks": "As alterações valem para novas tarefas. As tarefas em andamento mantêm suas configurações.",
+    "ready": "Conectado ao Codex. Entrada de áudio disponível.",
     "refresh": "Atualizar modelos",
-    "clearKey": "Limpar chave",
     "ttsDescription": "Edge TTS: HiuMaan (feminina) e WanLung (masculina). Permite ajustar velocidade, volume, tom e legendas.",
-    "loadFailed": "Não foi possível carregar as configurações de áudio.",
-    "catalogFailed": "Não foi possível atualizar os modelos. A seleção foi mantida.",
-    "saveFailed": "Não foi possível salvar. Verifique o ID do modelo.",
-    "withoutKey": "Sem chave você ainda pode manter o áudio original, substituir partes manualmente e criar MP3s de escuta."
+    "loadFailed": "Não foi possível carregar as configurações de áudio."
   }
 }

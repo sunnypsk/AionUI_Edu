@@ -198,11 +198,11 @@
       "invalid": "Some fields are not valid.",
       "limit": "Too many audio tasks are running. Wait for one to finish.",
       "media": "The audio could not be processed.",
-      "model": "The transcription model in Settings → Tools does not support audio.",
+      "model": "Check your Codex CLI version and access to GPT-6.3 Astra audio.",
       "projectMissing": "The project file no longer exists.",
       "restarted": "The server restarted while creating the audio. Create it again.",
       "tooLong": "The track would be longer than 90 minutes.",
-      "keyRequired": "Transcription needs a Vercel key. Add one in Settings → Tools, or continue without it.",
+      "keyRequired": "Sign in to Codex under Settings → Agents to transcribe audio.",
       "unavailable": "The audio tools are not available right now. Restart the service, then try again.",
       "contentFiltered": "The cloud service declined to process this audio. It will not be retried automatically.",
       "truncated": "The cloud service returned an incomplete answer. It will not be retried automatically.",
@@ -262,7 +262,7 @@
       "issues": "{{count}} lines may be misread",
       "issues_one": "{{count}} line may be misread",
       "issues_other": "{{count}} lines may be misread",
-      "skipped": "Pronunciation check skipped. Add a Vercel key under Settings → Tools to enable it.",
+      "skipped": "Not checked by listening (QA).",
       "unaccept": "Undo",
       "notChecked": "Not checked by listening (QA).",
       "incomplete": "Listening check (QA) did not finish; some lines were not checked."
@@ -405,7 +405,7 @@
       "tools": "Audio tools unavailable",
       "tts": "Speech synthesis unavailable",
       "render": "Audio rendering unavailable",
-      "noKey": "Automatic transcription is off (no Vercel key). You can still keep the original audio, mark and replace parts by hand, and make the MP3.",
+      "noKey": "Sign in to Codex under Settings → Agents to transcribe audio.",
       "openSettings": "Open settings",
       "transcriptionUnavailable": "Automatic transcription is unavailable.",
       "show": "Show tool availability",
@@ -504,7 +504,7 @@
     },
     "media": {
       "title": "Media",
-      "upload": "Upload audio",
+      "upload": "Upload audio or video",
       "fromText": "From text",
       "empty": "Upload recordings or add text to get started.",
       "queued": "Waiting to process…",
@@ -533,7 +533,8 @@
       "fileEmpty": "The file is empty.",
       "uploadFailed": "Upload failed. Please try again.",
       "textRequired": "Enter some text first.",
-      "textTooLarge": "The text is too long. Split it into smaller parts."
+      "textTooLarge": "The text is too long. Split it into smaller parts.",
+      "noAudio": "This file has no audio track."
     },
     "chat": {
       "open": "Open in chat",

@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, it } from 'vitest';
-import { MultimodalTranscriber } from '../providers/gemini.js';
+import { MultimodalTranscriber } from '../providers/transcription.js';
 import { media, runProcess } from '../providers/media.js';
 import { formatTranscript } from '../formats.js';
 
@@ -41,38 +41,21 @@ it.runIf(process.env.AIONUI_AUDIO_LONG_TEST === '1')(
       const duration = await media.probe(source, signal);
       let requests = 0;
       let bytes = 0;
-      const costs: number[] = [];
-      const transcriber = new MultimodalTranscriber(async (_url, init) => {
-        const request = JSON.parse(String(init?.body)) as {
-          messages: { content: { file?: { file_data: string } }[] }[];
-        };
-        bytes += Buffer.from(request.messages[0].content[1].file!.file_data.split(',')[1], 'base64').length;
+      const chunks: number[] = [];
+      const transcriber = new MultimodalTranscriber(async (file) => {
         requests++;
-        return Response.json({
-          id: `gen_fixture_${requests}`,
-          choices: [
-            {
-              finish_reason: 'stop',
-              message: {
-                content: JSON.stringify({
-                  segments: [{ text: `測試段落${requests}。`, startSecond: 0.1, endSecond: 1 }],
-                }),
-              },
-            },
-          ],
-          usage: { cost: 0.001 },
-        });
+        bytes += (await readFile(file)).length;
+        return JSON.stringify({ segments: [{ text: '測試段落' + requests, startSecond: 0.1, endSecond: 1 }] });
       });
       const result = await transcriber.transcribe({
         source,
         directory,
         duration,
         model: { id: 'fixture/audio', name: 'Fixture', parameters: ['max_tokens'], reasoning: [], audioInput: true },
-        apiKey: 'fixture-not-a-real-key',
         language: 'yue-Hant-HK',
         signal,
         progress: async (_completed, _total, usage) => {
-          costs.push(usage.costUsd!);
+          chunks.push(usage.chunk);
         },
       });
       expect(duration).toBeGreaterThan(3600);
@@ -81,7 +64,7 @@ it.runIf(process.env.AIONUI_AUDIO_LONG_TEST === '1')(
         segments: 13,
         lastStart: 3600.1,
       });
-      expect(costs.reduce((sum, cost) => sum + cost, 0)).toBeCloseTo(0.013);
+      expect(chunks).toHaveLength(13);
       const srt = formatTranscript('srt', result.segments);
       assert(srt.includes('01:00:00,100'));
       const report = {

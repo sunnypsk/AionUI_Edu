@@ -7,7 +7,7 @@ let pending:
   | { until: number; value: Promise<{ tts: AudioReadiness; render: AudioReadiness; tools: AudioReadiness }> }
   | undefined;
 /** Probe executables without cloud calls. Short-lived memoization keeps editor polling inexpensive. */
-export async function audioCapabilities(hasKey: boolean, uploadMaxBytes: number): Promise<AudioCapabilities> {
+export async function audioCapabilities(codex: AudioReadiness, uploadMaxBytes: number): Promise<AudioCapabilities> {
   if (!pending || Date.now() > pending.until) {
     const check = async (command: string, args: string[]): Promise<AudioReadiness> => {
       try {
@@ -49,6 +49,6 @@ export async function audioCapabilities(hasKey: boolean, uploadMaxBytes: number)
   return {
     ...value,
     uploadMaxBytes,
-    transcription: { hasKey, ...(hasKey ? value.render : { available: false, reason: 'AUDIO_KEY_REQUIRED' }) },
+    transcription: { ...(!codex.available ? codex : value.render), codex },
   };
 }

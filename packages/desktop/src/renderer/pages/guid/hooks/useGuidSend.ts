@@ -5,6 +5,7 @@
  */
 
 import { ipcBridge } from '@/common';
+import { DEFAULT_TRANSCRIPTION_MODEL } from '@/common/types/platform/audioTools';
 import { readCodexSettings } from '@/common/config/configService';
 import { type ChatFileRef, chatFileRefPath } from '@/common/types/chatFile';
 import type { IMcpServer } from '@/common/config/storage';
@@ -143,7 +144,12 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
             .filter((server) => (defaultSelectedMcpServerIds ?? []).includes(server.id))
             .map((server) => toSessionMcpServer(server));
 
-    const codexSettings = readCodexSettings();
+    const hasMedia =
+      studioWorkspace ||
+      files.some((file) =>
+        /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|webm|mp4|m4v|mov|mkv|avi)$/i.test(chatFileRefPath(file))
+      );
+    const codexSettings = readCodexSettings(hasMedia ? DEFAULT_TRANSCRIPTION_MODEL : undefined);
     const assistantOverrides = {
       model: codexSettings.model,
       permission: selectedMode || undefined,

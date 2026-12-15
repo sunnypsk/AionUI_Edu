@@ -2,7 +2,7 @@ import http from 'node:http';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAudioRuntime } from '../routes.js';
 import { agentTask } from '../types.js';
 import { signBrowserCapability } from '../../runtime/browser/types.js';
@@ -18,6 +18,7 @@ describe('audio settings authentication and CSRF', () => {
   let url: string;
   let customOverride: boolean;
   beforeEach(async () => {
+    vi.stubEnv('AIONUI_MANAGED_CODEX_LAUNCHER', undefined);
     directory = await mkdtemp(path.join(os.tmpdir(), 'audio-routes-'));
     customOverride = false;
     await mkdir(path.join(directory, 'workspace'));
@@ -62,6 +63,7 @@ describe('audio settings authentication and CSRF', () => {
     url = `http://127.0.0.1:${(host.address() as { port: number }).port}`;
   });
   afterEach(async () => {
+    vi.unstubAllEnvs();
     await runtime.close();
     await Promise.all(
       [host, backend].map(
@@ -88,14 +90,18 @@ describe('audio settings authentication and CSRF', () => {
     expect((await fetch(`${url}/api/edu/audio/settings`)).status).toBe(401);
     expect((await save(url, 'stale')).status).toBe(403);
     const response = await save(url, 'rotated');
-    expect(await response.json()).toEqual({ data: { model: 'google/gemini-3.8-flash', hasApiKey: true } });
+    expect(response.status).toBe(400);
     const loaded = await fetch(`${url}/api/edu/audio/settings`, { headers: { authorization: 'Bearer alice' } });
     expect(await loaded.text()).not.toContain('fixture-private-key');
   });
-  it('accepts a newly rotated token and can clear the saved key', async () => {
-    expect((await save(url, 'first', 'first')).status).toBe(200);
-    expect((await save(url, 'second', 'second')).status).toBe(200);
-    const response = await fetch(`${url}/api/edu/audio/settings`, {
+  it('allows explicitly clearing legacy credentials without reactivating the old model', async () => {
+    await new AudioStore(directory).saveSettings('alice', {
+      model: 'google/gemini-3.8-flash',
+      apiKey: 'fixture-private-key',
+    });
+    const loaded = await fetch(url + '/api/edu/audio/settings', { headers: { authorization: 'Bearer alice' } });
+    expect(await loaded.json()).toEqual({ data: { model: 'gpt-6.3-astra', hasApiKey: true } });
+    const response = await fetch(url + '/api/edu/audio/settings', {
       method: 'POST',
       headers: { authorization: 'Bearer alice', 'content-type': 'application/json' },
       body: JSON.stringify({ model: 'google/gemini-3.8-flash', clearApiKey: true }),
@@ -109,14 +115,19 @@ describe('audio settings authentication and CSRF', () => {
     expect(first).toMatchObject({
       data: {
         uploadMaxBytes: 268435456,
-        transcription: { available: false, hasKey: false, reason: 'AUDIO_KEY_REQUIRED' },
+        transcription: { available: false, codex: { available: false }, reason: 'AUDIO_UNAVAILABLE' },
         tts: { available: expect.any(Boolean) },
         render: { available: expect.any(Boolean) },
       },
     });
-    await save(url, 'rotated');
+    await new AudioStore(directory).saveSettings('alice', {
+      model: 'google/gemini-3.8-flash',
+      apiKey: 'fixture-private-key',
+    });
     const second = await (await request()).text();
-    expect(JSON.parse(second)).toMatchObject({ data: { transcription: { hasKey: true } } });
+    expect(JSON.parse(second)).toMatchObject({
+      data: { transcription: { available: false, codex: { available: false } } },
+    });
     expect(second).not.toContain('fixture-private-key');
   });
   it('enforces CSRF and revision guards on replacement and bundle endpoints', async () => {
@@ -252,6 +263,29 @@ describe('audio settings authentication and CSRF', () => {
     });
     expect(response.status).toBe(200);
     expect((await capabilities()).tools).toEqual({ available: true });
+  });
+  it('rejects unsigned, stopped, excessive and out-of-workspace media reads before decoding', async () => {
+    const cap = signBrowserCapability(runtime.env.AIONUI_AUDIO_SIGNING_KEY, 'alice', 'lesson');
+    const request = async (route: string, input: unknown, token = cap) => {
+      const res = await fetch(runtime.env.AIONUI_AUDIO_GATEWAY + route, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-aionui-audio-capability': token,
+          'x-aionui-runtime-token': 'fixture-runtime-token',
+        },
+        body: JSON.stringify(input),
+      });
+      return res.json();
+    };
+    const input = { name: 'listen_audio', arguments: { path: '../private.mp3' } };
+    expect(await request('/media', input, 'invalid')).toMatchObject({ error: { code: 'UNAUTHORIZED' } });
+    expect(await request('/media', input)).toMatchObject({ error: { code: 'AUDIO_PARENT_STOPPED' } });
+    await request('/lifecycle', { event: 'start', thread_id: 't', event_id: 'e' });
+    expect(await request('/media', input)).toMatchObject({ error: { code: 'AUDIO_FILE_FORBIDDEN' } });
+    expect(await request('/media', { name: 'inspect_video', arguments: { path: 'a.mp4', frames: 9 } })).toMatchObject({
+      error: { code: 'INVALID_REQUEST' },
+    });
   });
   it('requires both a valid conversation capability and Core runtime identity', async () => {
     const capability = signBrowserCapability(runtime.env.AIONUI_AUDIO_SIGNING_KEY, 'alice', 'lesson');

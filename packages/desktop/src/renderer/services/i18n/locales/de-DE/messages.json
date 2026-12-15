@@ -198,11 +198,11 @@
       "invalid": "Einige Felder sind ungültig.",
       "limit": "Es laufen zu viele Audioaufgaben. Warte, bis eine fertig ist.",
       "media": "Das Audio konnte nicht verarbeitet werden.",
-      "model": "Das Transkriptionsmodell unter Einstellungen → Tools unterstützt kein Audio.",
+      "model": "Codex-CLI-Version und Audiozugriff für GPT-6.3 Astra prüfen.",
       "projectMissing": "Die Projektdatei existiert nicht mehr.",
       "restarted": "Der Server wurde beim Erstellen neu gestartet. Erstelle das Audio erneut.",
       "tooLong": "Das Audio wäre länger als 90 Minuten.",
-      "keyRequired": "Für die Transkription wird ein Vercel-Schlüssel benötigt. Fügen Sie ihn unter Einstellungen → Tools hinzu oder fahren Sie ohne fort.",
+      "keyRequired": "Zur Transkription unter Einstellungen → Agenten bei Codex anmelden.",
       "unavailable": "Die Audiowerkzeuge sind derzeit nicht verfügbar. Starten Sie den Dienst neu und versuchen Sie es erneut.",
       "contentFiltered": "Der Cloud-Dienst hat die Verarbeitung dieses Audios abgelehnt. Es wird nicht automatisch wiederholt.",
       "truncated": "Der Cloud-Dienst hat eine unvollständige Antwort geliefert. Es wird nicht automatisch wiederholt.",
@@ -262,7 +262,7 @@
       "issues": "{{count}} Zeilen möglicherweise falsch gelesen",
       "issues_one": "{{count}} Zeile möglicherweise falsch gelesen",
       "issues_other": "{{count}} Zeilen möglicherweise falsch gelesen",
-      "skipped": "Ausspracheprüfung übersprungen. Füge unter Einstellungen → Tools einen Vercel-Schlüssel hinzu.",
+      "skipped": "Nicht durch Anhören geprüft (QA).",
       "unaccept": "Rückgängig",
       "notChecked": "Nicht durch Anhören geprüft (QA).",
       "incomplete": "Die Hörprüfung (QA) wurde nicht abgeschlossen; einige Zeilen wurden nicht geprüft."
@@ -405,7 +405,7 @@
       "tools": "Audiowerkzeuge nicht verfügbar",
       "tts": "Sprachsynthese nicht verfügbar",
       "render": "Audioerstellung nicht verfügbar",
-      "noKey": "Automatische Transkription ist aus (kein Vercel-Schlüssel). Sie können das Originalaudio trotzdem behalten, Teile von Hand markieren und ersetzen und die MP3 erstellen.",
+      "noKey": "Zur Transkription unter Einstellungen → Agenten bei Codex anmelden.",
       "openSettings": "Einstellungen öffnen",
       "transcriptionUnavailable": "Automatische Transkription ist nicht verfügbar.",
       "show": "Werkzeugstatus anzeigen",
@@ -504,7 +504,7 @@
     },
     "media": {
       "title": "Medien",
-      "upload": "Audio hochladen",
+      "upload": "Audio oder Video hochladen",
       "fromText": "Aus Text",
       "empty": "Lade Aufnahmen hoch oder füge Text hinzu, um zu beginnen.",
       "queued": "Wartet auf Verarbeitung…",
@@ -533,7 +533,8 @@
       "fileEmpty": "Die Datei ist leer.",
       "uploadFailed": "Upload fehlgeschlagen. Bitte erneut versuchen.",
       "textRequired": "Bitte zuerst Text eingeben.",
-      "textTooLarge": "Der Text ist zu lang. Teile ihn in kleinere Abschnitte."
+      "textTooLarge": "Der Text ist zu lang. Teile ihn in kleinere Abschnitte.",
+      "noAudio": "Diese Datei hat keine Tonspur."
     },
     "chat": {
       "open": "Im Chat öffnen",

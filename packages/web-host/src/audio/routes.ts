@@ -5,15 +5,18 @@ import path from 'node:path';
 import { z } from 'zod';
 import type { ListeningState } from '../../../desktop/src/common/types/platform/listeningProject.ts';
 import { verifyBrowserCapability } from '../runtime/browser/types.js';
+import { inspectMedia } from './providers/inspection.js';
 import { AudioManager } from './manager.js';
 import { audioCapabilities } from './providers/readiness.js';
 import { AUDIO_VOICES } from '../../../desktop/src/common/types/platform/audioTools.ts';
 import {
   agentTask,
+  DEFAULT_TRANSCRIPTION_MODEL,
   audioError,
   ownerId,
   settingsSchema,
   toolSchemas,
+  mediaSchemas,
   type AudioOwner,
   type AudioToolName,
 } from './types.js';
@@ -317,7 +320,7 @@ export async function createAudioRuntime(options: {
       try {
         if (
           req.method !== 'POST' ||
-          !['/command', '/lifecycle'].includes(req.url ?? '') ||
+          !['/command', '/lifecycle', '/media'].includes(req.url ?? '') ||
           req.headers.origin ||
           req.headers['sec-fetch-site']
         )
@@ -332,7 +335,19 @@ export async function createAudioRuntime(options: {
           'x-aionui-conversation-id': claims.conversationId,
         });
         const input = await body(req);
-        if (req.url === '/lifecycle') {
+        if (req.url === '/media') {
+          const p = z
+            .object({
+              name: z.enum(Object.keys(mediaSchemas) as [keyof typeof mediaSchemas, ...(keyof typeof mediaSchemas)[]]),
+              arguments: z.unknown(),
+            })
+            .strict()
+            .parse(input);
+          const data = await manager.withMedia(context, abort.signal, (signal) =>
+            inspectMedia(context.workspace, p.name, p.arguments, signal)
+          );
+          send(res, 200, { data });
+        } else if (req.url === '/lifecycle') {
           const p = z
             .object({
               event: z.enum(['start', 'bound', 'stop']),
@@ -401,7 +416,11 @@ export async function createAudioRuntime(options: {
           const context = conversation ? await conversationOwner(userId, conversation, headers) : undefined;
           const limits = await backend('/api/fs/upload/limits', headers);
           const maxBytes = z.number().int().positive().parse(limits.maxBytes);
-          const capabilities = await audioCapabilities((await manager.store.settings(userId)).hasApiKey, maxBytes);
+          const codex = await manager.catalog
+            .get(url.searchParams.get('refresh') === '1')
+            .then(() => ({ available: true }))
+            .catch((error: unknown) => ({ available: false, reason: audioError(error) }));
+          const capabilities = await audioCapabilities(codex, maxBytes);
           if (context) {
             const current = await backend(`/api/conversations/${encodeURIComponent(context.conversationId)}`, headers);
             const extra = record(current.extra);
@@ -422,12 +441,15 @@ export async function createAudioRuntime(options: {
           }
           send(res, 200, { data: capabilities });
         } else if (url.pathname === '/api/edu/audio/settings' && req.method === 'GET')
-          send(res, 200, { data: await manager.store.settings(userId) });
+          send(res, 200, {
+            data: { model: DEFAULT_TRANSCRIPTION_MODEL, hasApiKey: (await manager.store.settings(userId)).hasApiKey },
+          });
         else if (url.pathname === '/api/edu/audio/settings' && req.method === 'POST') {
           const value = settingsSchema.parse(await body(req));
-          const previous = await manager.store.settings(userId);
-          if (value.model !== previous.model) await manager.catalog.resolve(value.model);
-          send(res, 200, { data: await manager.store.saveSettings(userId, value) });
+          if (value.apiKey || !value.clearApiKey) throw new Error('INVALID_REQUEST');
+          send(res, 200, {
+            data: await manager.store.saveSettings(userId, { model: DEFAULT_TRANSCRIPTION_MODEL, clearApiKey: true }),
+          });
         } else if (url.pathname === '/api/edu/audio/models' && req.method === 'GET')
           send(res, 200, { data: await manager.catalog.get(url.searchParams.get('refresh') === '1') });
         else if (

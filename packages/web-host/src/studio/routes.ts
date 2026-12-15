@@ -8,6 +8,7 @@ import { pipeline } from 'node:stream/promises';
 import { z } from 'zod';
 import type { StudioUpload } from '../../../desktop/src/common/types/platform/audioStudio.ts';
 import type { AudioManager } from '../audio/manager.js';
+import { extractAudio, videoExtension } from '../audio/providers/inspection.js';
 import { workspaceFile } from '../audio/providers/media.js';
 import { editProject, readProjectState } from '../audio/track/editor.js';
 import { audioError } from '../audio/types.js';
@@ -105,8 +106,8 @@ export async function handleStudio(
   if (action === '/media' && req.method === 'GET') return send(200, { data: await projects.media(userId, id) });
   if (action === '/media' && req.method === 'POST') {
     const name = safeMediaName(z.string().min(1).max(255).parse(url.searchParams.get('name')));
-    if (!STUDIO_AUDIO.test(name)) throw new Error('AUDIO_FORMAT_UNSUPPORTED');
-    const relative = await receiveUpload(req, workspace, name, await context.maxUploadBytes());
+    if (!STUDIO_AUDIO.test(name) && !videoExtension.test(name)) throw new Error('AUDIO_FORMAT_UNSUPPORTED');
+    const relative = await receiveUpload(req, res, workspace, name, await context.maxUploadBytes());
     const media = (await projects.media(userId, id)).find((item) => item.path === relative);
     if (!media) throw new Error('AUDIO_FILE_NOT_FOUND');
     const upload: StudioUpload = {
@@ -179,12 +180,19 @@ export async function handleStudio(
  * Stream an upload into `media/` under a fresh name. The body goes to a hidden temporary file first and is then
  * hard-linked into place without overwriting, so a half-written or clashing file never appears in the library.
  */
-async function receiveUpload(req: IncomingMessage, workspace: string, name: string, maxBytes: number): Promise<string> {
+async function receiveUpload(
+  req: IncomingMessage,
+  res: ServerResponse,
+  workspace: string,
+  name: string,
+  maxBytes: number
+): Promise<string> {
   const declared = Number(req.headers['content-length']);
   if (Number.isFinite(declared) && declared > maxBytes) throw new Error('AUDIO_FILE_TOO_LARGE');
   const folder = path.join(workspace, STUDIO_MEDIA_DIR);
   if (!(await stat(folder).catch((): undefined => undefined))?.isDirectory()) throw new Error('AUDIO_FILE_NOT_FOUND');
   const temporary = path.join(folder, `.upload-${randomUUID()}.part`);
+  const converted = temporary + '.mp3';
   let bytes = 0;
   const limit = new Transform({
     transform(chunk: Buffer, _encoding, callback) {
@@ -195,12 +203,29 @@ async function receiveUpload(req: IncomingMessage, workspace: string, name: stri
   try {
     await pipeline(req, limit, createWriteStream(temporary, { flags: 'wx', mode: 0o600 }));
     if (!bytes) throw new Error('AUDIO_FILE_EMPTY');
+    let source = temporary;
+    if (videoExtension.test(name)) {
+      const controller = new AbortController();
+      res.once('close', () => controller.abort());
+      if (res.destroyed) controller.abort();
+      const extracted = await extractAudio(
+        temporary,
+        converted,
+        AbortSignal.any([controller.signal, AbortSignal.timeout(180000)]),
+        maxBytes,
+        /\.webm$/i.test(name)
+      );
+      if (extracted) {
+        name = path.parse(name).name + '.mp3';
+        source = converted;
+      }
+    }
     const extension = path.extname(name);
     const stem = name.slice(0, name.length - extension.length);
     for (let attempt = 1; attempt <= 100; attempt++) {
       const candidate = attempt === 1 ? name : `${stem}-${attempt}${extension}`;
       try {
-        await link(temporary, path.join(folder, candidate));
+        await link(source, path.join(folder, candidate));
         return `${STUDIO_MEDIA_DIR}/${candidate}`;
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
@@ -212,6 +237,7 @@ async function receiveUpload(req: IncomingMessage, workspace: string, name: stri
     throw new Error(code === 'AUDIO_FAILED' ? 'AUDIO_UPLOAD_FAILED' : code, { cause: error });
   } finally {
     await rm(temporary, { force: true });
+    await rm(converted, { force: true });
   }
 }
 

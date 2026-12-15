@@ -10,7 +10,7 @@ import {
   MultimodalTranscriber,
   type TranscriptionOptions,
   type TranscriptionResult,
-} from './providers/gemini.js';
+} from './providers/transcription.js';
 import { media, workspaceFile, type MediaServices } from './providers/media.js';
 import { synthesize, type SpeechOptions } from './providers/edge.js';
 import { formatTranscript, normalizeSegments } from './formats.js';
@@ -40,6 +40,7 @@ import type {
 } from '../../../desktop/src/common/types/platform/listeningProject.ts';
 import {
   active,
+  DEFAULT_TRANSCRIPTION_MODEL,
   audioError,
   publicTask,
   TOOL_KINDS,
@@ -67,7 +68,6 @@ type Snapshot = {
   source?: string;
   text?: string;
   project?: ListeningProject;
-  selection?: { model: string; apiKey?: string };
   model?: Awaited<ReturnType<AudioCatalog['resolve']>>;
   /** Analysis output: re-synthesized speech, or clips of the original recording. */
   mode?: 'speech' | 'clip';
@@ -84,7 +84,13 @@ const DEFAULT_LANGUAGE = 'yue-Hant-HK';
 type Clip = Extract<ListeningSegment, { type: 'clip' }>;
 /** Studio recording import: workspace-relative media file and the project whose editor tracks the task. */
 export type ImportInput = { project_path: string; media_path: string; transcribe: boolean; language: string };
-type Gate = { epoch: number; open: boolean; threadId?: string; turns: Map<string, number> };
+type Gate = {
+  reads: Set<AbortController>;
+  epoch: number;
+  open: boolean;
+  threadId?: string;
+  turns: Map<string, number>;
+};
 type Work = { controller: AbortController; done: Promise<void> };
 
 /** Conversation-scoped audio jobs survive MCP waits; raw credentials stay in live closures only. */
@@ -129,7 +135,7 @@ export class AudioManager {
     const key = `${owner.userId}:${owner.conversationId}`;
     let gate = this.gates.get(key);
     if (!gate) {
-      gate = { epoch: 0, open: false, turns: new Map() };
+      gate = { reads: new Set(), epoch: 0, open: false, turns: new Map() };
       this.gates.set(key, gate);
     }
     return gate;
@@ -137,6 +143,19 @@ export class AudioManager {
   /** True after this conversation's signed launcher lifecycle reached the audio gateway. */
   hasAudioRuntime(owner: AudioOwner): boolean {
     return !!this.gates.get(`${owner.userId}:${owner.conversationId}`)?.threadId;
+  }
+  /** Bind short media reads to the same signed parent lifecycle as tasks. */
+  async withMedia<T>(owner: AudioOwner, signal: AbortSignal, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    const gate = this.gate(owner);
+    if (this.closed || !gate.open) throw new Error('AUDIO_PARENT_STOPPED');
+    if (gate.reads.size >= 2) throw new Error('AUDIO_LIMIT');
+    const controller = new AbortController();
+    gate.reads.add(controller);
+    try {
+      return await run(AbortSignal.any([signal, controller.signal, AbortSignal.timeout(55000)]));
+    } finally {
+      gate.reads.delete(controller);
+    }
   }
   async parentStart(owner: AudioOwner, eventId: string, threadId: string): Promise<void> {
     await this.ready;
@@ -281,7 +300,7 @@ export class AudioManager {
       );
       if (!input.segmentIds?.length || invalid.length)
         throw new AudioProjectError(invalid.map((id) => `segment_ids: ${id} is not a speech line`));
-      Object.assign(snapshot, await this.qaSelection(owner, warnings));
+      Object.assign(snapshot, await this.qaSelection(warnings));
     }
     if (kind === 'transcript') {
       const segments = state.project.sections.flatMap((section) => section.segments);
@@ -290,9 +309,7 @@ export class AudioManager {
       );
       if (!input.segmentIds?.length || invalid.length)
         throw new AudioProjectError(invalid.map((id) => `segment_ids: ${id} is not a recording clip`));
-      const selection = await this.store.selection(owner.userId);
-      if (!selection.apiKey) throw new Error('AUDIO_KEY_REQUIRED');
-      Object.assign(snapshot, { selection, model: await this.services.catalog.resolve(selection.model) });
+      snapshot.model = await this.services.catalog.resolve(DEFAULT_TRANSCRIPTION_MODEL);
     }
     this.assertCapacity(owner);
     return this.launch(
@@ -310,7 +327,7 @@ export class AudioManager {
         summary: state.project.title,
         ...(input.replacement ? { replacementInput: input.replacement } : {}),
         ...(kind === 'segments' || kind === 'transcript' ? { segmentIds: input.segmentIds } : {}),
-        ...(kind === 'transcript' ? { model: snapshot.selection?.model } : {}),
+        ...(kind === 'transcript' ? { model: snapshot.model?.id } : {}),
         completedChunks: 0,
         totalChunks: 0,
         files: [],
@@ -323,7 +340,7 @@ export class AudioManager {
   }
   /**
    * Split a studio recording into contiguous blocks and transcribe each one into the recording's block sidecar.
-   * Without a transcription key, or when transcription is not requested, the recording is split only.
+   * Without an available Codex model, or when transcription is not requested, the recording is split only.
    */
   async startImport(owner: AudioOwner, input: ImportInput): Promise<AudioTask> {
     await this.ready;
@@ -331,10 +348,9 @@ export class AudioManager {
     await workspaceFile(owner.workspace, input.media_path);
     const snapshot: Snapshot = {};
     const warnings: string[] = [];
-    const selection = input.transcribe ? await this.store.selection(owner.userId) : undefined;
-    if (selection?.apiKey) {
+    if (input.transcribe) {
       try {
-        Object.assign(snapshot, { selection, model: await this.services.catalog.resolve(selection.model) });
+        snapshot.model = await this.services.catalog.resolve(DEFAULT_TRANSCRIPTION_MODEL);
       } catch {
         warnings.push('AUDIO_ANALYSIS_TRANSCRIPT_INCOMPLETE');
       }
@@ -350,7 +366,7 @@ export class AudioManager {
         createdAt: Date.now(),
         updatedAt: Date.now(),
         initiator: 'user',
-        model: snapshot.selection?.model,
+        model: snapshot.model?.id,
         projectPath: input.project_path,
         sourcePath: input.media_path,
         summary: path.posix.basename(input.media_path),
@@ -412,12 +428,10 @@ export class AudioManager {
   speak(options: SpeechOptions): Promise<{ segments: AudioSegment[] }> {
     return this.services.speak(options);
   }
-  /** QA model for listening lines; without a key the work still runs and QA is reported as skipped. */
-  private async qaSelection(owner: AudioOwner, warnings: string[]): Promise<Pick<Snapshot, 'selection' | 'model'>> {
-    const selection = await this.store.selection(owner.userId);
-    if (!selection.apiKey) return {};
+  /** Optional QA must never block local rendering. */
+  private async qaSelection(warnings: string[]): Promise<Pick<Snapshot, 'model'>> {
     try {
-      return { selection, model: await this.services.catalog.resolve(selection.model) };
+      return { model: await this.services.catalog.resolve(DEFAULT_TRANSCRIPTION_MODEL) };
     } catch {
       warnings.push('AUDIO_QA_INCOMPLETE');
       return {};
@@ -453,7 +467,6 @@ export class AudioManager {
     initiator?: 'user'
   ): Promise<AudioTask> {
     if (this.closed) throw new Error('AUDIO_UNAVAILABLE');
-    let selection: Awaited<ReturnType<AudioStore['selection']>> | undefined;
     let model: Awaited<ReturnType<AudioCatalog['resolve']>> | undefined;
     let text: string | undefined;
     let source: string | undefined;
@@ -469,31 +482,26 @@ export class AudioManager {
       project = state.project;
       projectRevision = state.revision;
       planTrack(project, p.only_sections);
-      if (p.verify) ({ selection, model } = await this.qaSelection(owner, initialWarnings));
+      if (p.verify) ({ model } = await this.qaSelection(initialWarnings));
     } else if (name === 'analyze_reference_audio') {
       const p = input as AnalysisInput;
       if (!p.audio_path) throw new Error('INVALID_REQUEST');
       source = await workspaceFile(owner.workspace, p.audio_path);
-      selection = await this.store.selection(owner.userId);
-      // Speech drafts need transcripts; without a key the draft reuses the original audio as clips.
-      mode = p.mode ?? (selection.apiKey ? 'speech' : 'clip');
-      if (mode === 'speech' && !selection.apiKey) throw new Error('AUDIO_KEY_REQUIRED');
-      if (selection.apiKey && p.transcribe) {
+      if (!p.transcribe && p.mode === 'speech') throw new Error('INVALID_REQUEST');
+      if (p.transcribe) {
         try {
-          model = await this.services.catalog.resolve(selection.model);
+          model = await this.services.catalog.resolve(DEFAULT_TRANSCRIPTION_MODEL);
         } catch (error) {
-          if (mode === 'speech') throw error;
+          if (p.mode === 'speech') throw error;
           initialWarnings.push('AUDIO_ANALYSIS_TRANSCRIPT_INCOMPLETE');
-          selection = undefined;
         }
-      } else selection = undefined;
+      }
+      mode = p.mode ?? (model ? 'speech' : 'clip');
     } else if (name === 'transcribe_audio') {
       const p = input as TranscribeInput;
       if (!p.audio_path) throw new Error('INVALID_REQUEST');
       source = await workspaceFile(owner.workspace, p.audio_path);
-      selection = await this.store.selection(owner.userId);
-      if (!selection.apiKey) throw new Error('AUDIO_KEY_REQUIRED');
-      model = await this.services.catalog.resolve(selection.model);
+      model = await this.services.catalog.resolve(DEFAULT_TRANSCRIPTION_MODEL);
     } else {
       const p = input as SpeechInput;
       if ((p.text === undefined) === (p.text_path === undefined)) throw new Error('INVALID_REQUEST');
@@ -524,7 +532,7 @@ export class AudioManager {
       status: 'queued',
       createdAt: Date.now(),
       updatedAt: Date.now(),
-      model: selection?.model,
+      model: model?.id,
       ...(name === 'synthesize_speech' ? { voice: (input as SpeechInput).voice } : {}),
       ...(project
         ? {
@@ -547,14 +555,14 @@ export class AudioManager {
     this.tasks.push(task);
     this.work.set(task.id, work);
     await this.persist(task);
-    work.done = this.execute(task, input, work.controller.signal, { source, text, project, selection, model, mode })
+    work.done = this.execute(task, input, work.controller.signal, { source, text, project, model, mode })
       .catch(async (error: unknown) => {
         if (active(task)) {
           task.status = 'failed';
           task.error = audioError(error);
           if (error instanceof AudioTranscriptionError) task.issues = error.issues;
           if (error instanceof AudioProjectError) task.errorDetails = error.details;
-          if (task.kind === 'transcription') task.warnings.push('AUDIO_COST_INCOMPLETE');
+          if (task.kind === 'transcription' && task.costUsd !== undefined) task.warnings.push('AUDIO_COST_INCOMPLETE');
           await this.persist(task).catch(() => {});
         }
       })
@@ -820,7 +828,6 @@ export class AudioManager {
           source,
           directory,
           duration: task.durationSeconds,
-          apiKey: snapshot.selection!.apiKey!,
           model: snapshot.model!,
           language: p.language,
           instructions: p.instructions,
@@ -850,7 +857,8 @@ export class AudioManager {
         await writeFile(output, formatTranscript(p.format, result.segments), { flag: 'wx', mode: 0o600 });
         outputs = [output];
         task.warnings.push('AUDIO_APPROXIMATE_TIMESTAMPS');
-        if (task.usage.some((usage) => usage.costUsd === undefined)) task.warnings.push('AUDIO_COST_INCOMPLETE');
+        if (task.costUsd !== undefined && task.usage.some((usage) => usage.costUsd === undefined))
+          task.warnings.push('AUDIO_COST_INCOMPLETE');
       } else {
         const p = input as SpeechInput;
         task.totalChunks = 1;
@@ -925,7 +933,6 @@ export class AudioManager {
       source,
       directory,
       duration: await this.services.media.probe(source, signal),
-      apiKey: snapshot.selection!.apiKey!,
       model: snapshot.model!,
       ...prompt,
       signal,
@@ -951,8 +958,10 @@ export class AudioManager {
         key.endsWith(`:${conversationId}`) &&
         (!userId || key === `${userId}:${conversationId}`) &&
         gate.epoch <= epoch
-      )
+      ) {
         gate.open = false;
+        for (const read of gate.reads) read.abort();
+      }
     await Promise.all(
       this.tasks
         .filter(
@@ -968,6 +977,7 @@ export class AudioManager {
   async close(): Promise<void> {
     await this.ready;
     this.closed = true;
+    for (const gate of this.gates.values()) for (const read of gate.reads) read.abort();
     await Promise.all(this.tasks.map((task) => this.stop(task, 'interrupted')));
     await Promise.allSettled([...this.work.values()].map((work) => work.done));
   }

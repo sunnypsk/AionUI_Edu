@@ -29,7 +29,7 @@ export const SEGMENT_CACHE = 'listening/.segments';
 export type TrackServices = {
   media: TrackMedia;
   speak: (options: SpeechOptions) => Promise<{ segments: AudioSegment[] }>;
-  /** Re-transcribe one synthesized file; absent when no transcription key is configured. */
+  /** Re-transcribe one synthesized file; absent when Codex audio is unavailable. */
   transcribe?: (source: string, directory: string, signal: AbortSignal) => Promise<string>;
 };
 export type TrackOptions = {

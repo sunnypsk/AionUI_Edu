@@ -1,10 +1,11 @@
 import http from 'node:http';
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { readFile, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudioMediaBlocks, StudioProject } from '../../../../desktop/src/common/types/platform/audioStudio.ts';
 import type { ListeningState } from '../../../../desktop/src/common/types/platform/listeningProject.ts';
+import { runProcess } from '../../audio/providers/media.js';
 import { AudioManager } from '../../audio/manager.js';
 import { createAudioRuntime } from '../../audio/routes.js';
 
@@ -40,6 +41,11 @@ describe('audio studio routes', () => {
     });
     await new Promise<void>((resolve) => backend.listen(0, '127.0.0.1', resolve));
     const manager = new AudioManager(directory, {
+      catalog: {
+        resolve: async () => {
+          throw new Error('AUDIO_CODEX_LOGIN_REQUIRED');
+        },
+      },
       media: { probe: async () => 30, chunk: async () => {} },
       silences: async () => [{ start: 10, end: 14 }],
       speak: async (options) => {
@@ -83,13 +89,18 @@ describe('audio studio routes', () => {
         authorization: `Bearer ${options.user ?? 'alice'}`,
         ...(body === undefined ? {} : { 'content-type': options.type ?? 'application/json' }),
       },
-      body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+      body:
+        body === undefined
+          ? undefined
+          : typeof body === 'string' || Buffer.isBuffer(body)
+            ? body
+            : JSON.stringify(body),
     });
     const json = (await response.json()) as { data: T; error?: { code: string } };
     return { status: response.status, ...json };
   };
   const create = async (title = '第一課') => (await call<StudioProject>('POST', '/studio/projects', { title })).data;
-  const upload = (id: string, name: string, content: string, user?: string) =>
+  const upload = (id: string, name: string, content: string | Buffer, user?: string) =>
     call<{ media: { path: string }; taskId: string }>(
       'POST',
       `/studio/projects/${id}/media?name=${encodeURIComponent(name)}`,
@@ -153,6 +164,43 @@ describe('audio studio routes', () => {
       warnings: ['AUDIO_ANALYSIS_NO_TRANSCRIPT'],
     });
   });
+
+  it.runIf(process.env.AIONUI_AUDIO_REFERENCE_TEST === '1')(
+    'imports only the soundtrack from a video and preserves prior recordings',
+    async () => {
+      const project = await create();
+      const file = path.join(directory, 'clip.mp4');
+      await runProcess(
+        process.env.AIONUI_FFMPEG ?? 'ffmpeg',
+        [
+          '-v',
+          'error',
+          '-f',
+          'lavfi',
+          '-i',
+          'color=s=160x120:d=1',
+          '-f',
+          'lavfi',
+          '-i',
+          'sine=duration=1',
+          '-c:v',
+          'mpeg4',
+          file,
+        ],
+        AbortSignal.timeout(10000)
+      );
+      await upload(project.id, 'clip.mp3', 'keep');
+      const result = await upload(project.id, 'clip.mp4', await readFile(file));
+      expect(result.data.media.path).toBe('media/clip-2.mp3');
+      await waitForImport(project.id, result.data.taskId);
+      expect(
+        (await call<{ path: string }[]>('GET', '/studio/projects/' + project.id + '/media')).data
+          .map((item) => item.path)
+          .sort()
+      ).toEqual(['media/clip-2.mp3', 'media/clip.mp3']);
+    },
+    20000
+  );
 
   it('rejects unsupported, oversized and JSON-typed uploads', async () => {
     const project = await create();

@@ -154,7 +154,7 @@ export function ListeningEditor({
   );
   const transcriptionUnavailable =
     capabilities && !capabilities.transcription.available
-      ? (capabilities.transcription.reason ?? 'AUDIO_KEY_REQUIRED')
+      ? (capabilities.transcription.reason ?? 'AUDIO_CODEX_LOGIN_REQUIRED')
       : undefined;
   const transcriptTask = state?.tasks.find((task) => task.kind === 'transcript' && isActive(task));
   const transcribing = useMemo(() => new Set(transcriptTask?.segmentIds ?? []), [transcriptTask]);

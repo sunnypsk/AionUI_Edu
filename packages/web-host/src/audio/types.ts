@@ -17,7 +17,12 @@ import type {
   AudioTaskView,
   AudioReplacementInput,
 } from '../../../desktop/src/common/types/platform/audioTools.js';
-import { AUDIO_VOICES, HERTZ_OFFSET, PERCENT_OFFSET } from '../../../desktop/src/common/types/platform/audioTools.ts';
+import {
+  AUDIO_VOICES,
+  DEFAULT_TRANSCRIPTION_MODEL,
+  HERTZ_OFFSET,
+  PERCENT_OFFSET,
+} from '../../../desktop/src/common/types/platform/audioTools.ts';
 
 export const ownerId = z.string().regex(/^[a-zA-Z0-9_-]{1,160}$/);
 export type AudioOwner = { userId: string; conversationId: string; workspace: string };
@@ -30,6 +35,21 @@ const common = {
   action: z.enum(['start', 'status', 'wait', 'cancel']).default('start'),
   task_id: z.string().uuid().optional(),
   wait_sec: z.number().int().min(0).max(50).default(50),
+};
+const mediaPath = z.string().min(1).max(4096);
+const range = { path: mediaPath, start: z.number().finite().nonnegative().default(0) };
+export const mediaSchemas = {
+  listen_audio: z.object({ ...range, duration: z.number().positive().max(120).default(30) }).strict(),
+  inspect_video: z
+    .object({
+      ...range,
+      duration: z.number().positive().max(60).default(12),
+      frames: z.number().int().min(1).max(8).default(4),
+      audio: z.boolean().default(true),
+      metadata_only: z.boolean().default(false),
+    })
+    .strict(),
+  extract_audio: z.object({ path: mediaPath }).strict(),
 };
 export const toolSchemas = {
   transcribe_audio: z
@@ -98,7 +118,8 @@ export const settingsSchema = z
       .trim()
       .min(1)
       .max(256)
-      .regex(/^[\w.-]+\/[\w./:-]+$/),
+      .regex(/^[\w.-]+\/[\w./:-]+$/)
+      .or(z.literal(DEFAULT_TRANSCRIPTION_MODEL)),
     apiKey: z.string().trim().min(1).max(4096).optional(),
     clearApiKey: z.boolean().optional(),
   })

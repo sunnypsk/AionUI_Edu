@@ -22,6 +22,8 @@ export const ERROR_KEYS: Record<string, string> = {
   AUDIO_TRACK_TOO_LONG: 'messages.listening.errors.tooLong',
   AUDIO_HOST_RESTARTED: 'messages.listening.errors.restarted',
   AUDIO_MODEL_UNSUPPORTED: 'messages.listening.errors.model',
+  AUDIO_NO_AUDIO_STREAM: 'messages.studio.errors.noAudio',
+  AUDIO_CODEX_LOGIN_REQUIRED: 'messages.listening.errors.keyRequired',
   AUDIO_KEY_REQUIRED: 'messages.listening.errors.keyRequired',
   AUDIO_UNAVAILABLE: 'messages.listening.errors.unavailable',
   AUDIO_CONTENT_FILTERED: 'messages.listening.errors.contentFiltered',

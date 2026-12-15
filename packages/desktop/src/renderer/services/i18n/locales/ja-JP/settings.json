@@ -1373,20 +1373,11 @@
   "openuiDescription": "AI が必要に応じて OpenUI のグラフ、フォーム、対話型コンテンツを使用します。",
   "audioTools": {
     "title": "音声ツール",
-    "description": "エージェントが録音の文字起こしとナレーションの作成を行います。",
+    "description": "Codex のログインで録音を文字起こしします。チャットで音声や動画について質問するには GPT-6.3 Astra を選択します。",
     "model": "文字起こしモデル",
-    "modelHelp": "音声対応の Vercel マルチモーダルモデルを選ぶか、完全なモデル ID を入力します。専用 STT とストリーミングモデルは対象外です。",
-    "apiKey": "Vercel AI Gateway API キー",
-    "keyConfigured": "キーは保存済みです。空欄で現在のキーを保持します。",
-    "keyMissing": "文字起こしにはキーが必要です。Edge TTS は不要です。",
-    "keyPlaceholder": "新しいキーを入力",
-    "newTasks": "変更は新しいタスクに適用されます。実行中の設定は変わりません。",
+    "ready": "Codex にログイン済みです。音声入力を利用できます。",
     "refresh": "モデルを更新",
-    "clearKey": "キーを削除",
     "ttsDescription": "Edge TTS：HiuMaan（女性）と WanLung（男性）。速度、音量、音程、字幕を指定できます。",
-    "loadFailed": "音声設定を読み込めませんでした。",
-    "catalogFailed": "モデルを更新できません。保存済みの選択は保持されます。",
-    "saveFailed": "保存できません。モデル ID を確認してください。",
-    "withoutKey": "キーがなくても、元の音声の保持、手動での置き換え、リスニング MP3 の作成ができます。"
+    "loadFailed": "音声設定を読み込めませんでした。"
   }
 }

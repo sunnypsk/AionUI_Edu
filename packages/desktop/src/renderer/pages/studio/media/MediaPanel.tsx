@@ -23,7 +23,7 @@ import { studioApi } from '@/renderer/pages/studio/data/studioApi';
 import { TextImportModal } from '@/renderer/pages/studio/media/TextImportModal';
 import styles from '@/renderer/pages/studio/StudioPage.module.css';
 
-const ACCEPT = '.mp3,.wav,.m4a,.aac,.ogg,.oga,.opus,.flac,.webm,audio/*';
+const ACCEPT = '.mp3,.wav,.m4a,.aac,.ogg,.oga,.opus,.flac,.webm,.mp4,.m4v,.mov,.mkv,.avi,audio/*';
 const isActive = (task?: AudioTaskView): boolean => task?.status === 'queued' || task?.status === 'running';
 
 /**

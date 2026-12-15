@@ -1,5 +1,5 @@
 /** Browser-safe contracts for host-owned audio tools. */
-export const DEFAULT_TRANSCRIPTION_MODEL = 'google/gemini-3.8-flash';
+export const DEFAULT_TRANSCRIPTION_MODEL = 'gpt-6.3-astra';
 export const AUDIO_VOICES = ['HiuMaan', 'WanLung'] as const;
 export type AudioVoice = (typeof AUDIO_VOICES)[number];
 /** Edge TTS prosody offsets: signed percentages for rate/volume, signed Hz for pitch. */
@@ -12,7 +12,7 @@ export type AudioReadiness = { available: boolean; reason?: string };
 export type AudioCapabilities = {
   uploadMaxBytes: number;
   tools: AudioReadiness;
-  transcription: AudioReadiness & { hasKey: boolean };
+  transcription: AudioReadiness & { codex?: AudioReadiness; hasKey?: boolean };
   tts: AudioReadiness;
   render: AudioReadiness;
 };

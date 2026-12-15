@@ -198,11 +198,11 @@
       "invalid": "Bazı alanlar geçerli değil.",
       "limit": "Çok fazla ses görevi çalışıyor. Birinin bitmesini bekleyin.",
       "media": "Ses işlenemedi.",
-      "model": "Ayarlar → Tools içindeki döküm modeli sesi desteklemiyor.",
+      "model": "Codex CLI sürümünü ve GPT-6.3 Astra ses erişimini kontrol edin.",
       "projectMissing": "Proje dosyası artık yok.",
       "restarted": "Ses oluşturulurken sunucu yeniden başlatıldı. Yeniden oluşturun.",
       "tooLong": "Ses 90 dakikadan uzun olur.",
-      "keyRequired": "Döküm için Vercel anahtarı gerekir. Ayarlar → Tools bölümünden ekleyin veya anahtarsız devam edin.",
+      "keyRequired": "Döküm için Ayarlar → Ajanlar bölümünde Codex oturumu açın.",
       "unavailable": "Ses araçları şu anda kullanılamıyor. Hizmeti yeniden başlatıp tekrar deneyin.",
       "contentFiltered": "Bulut hizmeti bu sesi işlemeyi reddetti. Otomatik olarak yeniden denenmeyecek.",
       "truncated": "Bulut hizmeti eksik bir yanıt döndürdü. Otomatik olarak yeniden denenmeyecek.",
@@ -262,7 +262,7 @@
       "issues": "{{count}} satır yanlış okunmuş olabilir",
       "issues_one": "{{count}} satır yanlış okunmuş olabilir",
       "issues_other": "{{count}} satır yanlış okunmuş olabilir",
-      "skipped": "Telaffuz kontrolü atlandı. Etkinleştirmek için Ayarlar → Tools içinde bir Vercel anahtarı ekleyin.",
+      "skipped": "Dinleyerek kontrol (QA) yapılmadı.",
       "unaccept": "Geri al",
       "notChecked": "Dinleyerek kontrol (QA) yapılmadı.",
       "incomplete": "Dinleme kontrolü (QA) tamamlanmadı; bazı satırlar kontrol edilmedi."
@@ -405,7 +405,7 @@
       "tools": "Ses araçları kullanılamıyor",
       "tts": "Konuşma sentezi kullanılamıyor",
       "render": "Ses oluşturma kullanılamıyor",
-      "noKey": "Otomatik döküm kapalı (Vercel anahtarı yok). Yine de orijinal sesi koruyabilir, bölümleri elle işaretleyip değiştirebilir ve MP3 oluşturabilirsiniz.",
+      "noKey": "Döküm için Ayarlar → Ajanlar bölümünde Codex oturumu açın.",
       "openSettings": "Ayarları aç",
       "transcriptionUnavailable": "Otomatik döküm kullanılamıyor.",
       "show": "Araç durumunu göster",
@@ -504,7 +504,7 @@
     },
     "media": {
       "title": "Medya",
-      "upload": "Ses yükle",
+      "upload": "Ses veya video yükle",
       "fromText": "Metinden",
       "empty": "Başlamak için kayıt yükleyin veya metin ekleyin.",
       "queued": "İşlenmeyi bekliyor…",
@@ -533,7 +533,8 @@
       "fileEmpty": "Dosya boş.",
       "uploadFailed": "Yükleme başarısız. Lütfen tekrar deneyin.",
       "textRequired": "Önce metin girin.",
-      "textTooLarge": "Metin çok uzun. Daha küçük parçalara bölün."
+      "textTooLarge": "Metin çok uzun. Daha küçük parçalara bölün.",
+      "noAudio": "Dosyada ses parçası yok."
     },
     "chat": {
       "open": "Sohbette aç",

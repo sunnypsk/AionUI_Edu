@@ -1,59 +1,65 @@
 import { z } from 'zod';
 import { DEFAULT_TRANSCRIPTION_MODEL, type AudioModel, type AudioModelCatalog } from '../types.js';
+import { withCodex, requireLogin } from './codex/client.js';
 
-const schema = z.object({
+const page = z.object({
   data: z.array(
     z.object({
-      id: z.string(),
-      name: z.string().optional(),
-      type: z.string().optional(),
-      modalities: z.object({ input: z.array(z.string()).optional() }).optional(),
-      tags: z.array(z.string()).optional(),
-      supported_parameters: z.array(z.string()).optional(),
-      reasoning_options: z.array(z.object({ type: z.string(), values: z.array(z.string()).optional() })).optional(),
+      model: z.string(),
+      displayName: z.string(),
+      hidden: z.boolean().optional(),
+      inputModalities: z.array(z.string()).optional(),
     })
   ),
+  nextCursor: z.string().nullish(),
 });
 
-/** Live Vercel model capabilities with a bounded cache; never infer audio support from text/image support. */
+/** Discover the active ChatGPT account and its audio capability without starting a turn. */
+export function discoverAstra(): Promise<AudioModelCatalog> {
+  return withCodex(AbortSignal.timeout(20000), async ({ request }) => {
+    await requireLogin(request);
+    let cursor: string | undefined;
+    const seen = new Set<string>();
+    do {
+      const result = page.safeParse(await request('model/list', { limit: 100, cursor }));
+      if (!result.success) throw new Error('AUDIO_CATALOG_UNAVAILABLE');
+      const model = result.data.data.find(
+        (m) => !m.hidden && m.model === DEFAULT_TRANSCRIPTION_MODEL && m.inputModalities?.includes('audio')
+      );
+      if (model)
+        return {
+          models: [{ id: model.model, name: model.displayName, audioInput: true, parameters: [], reasoning: ['low'] }],
+          fetchedAt: Date.now(),
+        };
+      cursor = result.data.nextCursor ?? undefined;
+      if (cursor && (seen.has(cursor) || seen.size >= 100)) throw new Error('AUDIO_CATALOG_UNAVAILABLE');
+      if (cursor) seen.add(cursor);
+    } while (cursor);
+    throw new Error('AUDIO_MODEL_UNSUPPORTED');
+  });
+}
+
 export class AudioCatalog {
   private cache?: AudioModelCatalog;
   private pending?: Promise<AudioModelCatalog>;
-  constructor(private readonly fetcher: typeof fetch = fetch) {}
+  constructor(private readonly discover = discoverAstra) {}
   async get(refresh = false): Promise<AudioModelCatalog> {
-    if (!refresh && this.cache && Date.now() - this.cache.fetchedAt < 600000) return structuredClone(this.cache);
+    if (refresh) this.cache = undefined;
+    if (!refresh && this.cache && Date.now() - this.cache.fetchedAt < 30000) return this.cache;
     if (!this.pending)
-      this.pending = this.load().finally(() => {
-        this.pending = undefined;
-      });
-    return structuredClone(await this.pending);
-  }
-  private async load(): Promise<AudioModelCatalog> {
-    const response = await this.fetcher('https://ai-gateway.vercel.sh/v1/models', {
-      redirect: 'error',
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!response.ok) throw new Error('AUDIO_CATALOG_UNAVAILABLE');
-    const parsed = schema.safeParse(await response.json());
-    if (!parsed.success) throw new Error('AUDIO_CATALOG_UNAVAILABLE');
-    const models: AudioModel[] = parsed.data.data
-      .filter((model) => model.type === 'language' && !model.tags?.some((tag) => tag.startsWith('websocket')))
-      .map((model) => ({
-        id: model.id,
-        name: model.name ?? model.id,
-        audioInput: model.modalities?.input?.includes('audio') === true || model.id === DEFAULT_TRANSCRIPTION_MODEL,
-        parameters: model.supported_parameters ?? [],
-        reasoning:
-          model.reasoning_options
-            ?.filter((option) => option.type === 'effort')
-            .flatMap((option) => option.values ?? []) ?? [],
-      }))
-      .toSorted((a, b) => Number(b.audioInput) - Number(a.audioInput) || a.name.localeCompare(b.name));
-    this.cache = { models, fetchedAt: Date.now() };
-    return this.cache;
+      this.pending = this.discover()
+        .then((value) => {
+          this.cache = value;
+          return value;
+        })
+        .finally(() => {
+          this.pending = undefined;
+        });
+    return this.pending;
   }
   async resolve(id: string): Promise<AudioModel> {
-    const model = (await this.get()).models.find((item) => item.id === id);
+    if (id !== DEFAULT_TRANSCRIPTION_MODEL) throw new Error('AUDIO_MODEL_UNSUPPORTED');
+    const model = (await this.get()).models.find((item) => item.id === id && item.audioInput);
     if (!model) throw new Error('AUDIO_MODEL_UNSUPPORTED');
     return model;
   }

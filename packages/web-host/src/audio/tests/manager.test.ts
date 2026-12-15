@@ -48,10 +48,14 @@ describe('host-owned audio tasks', () => {
     name: 'transcribe_audio' | 'synthesize_speech',
     task: AudioTask
   ) => call(manager, owner, name, { action: 'wait', task_id: task.id, wait_sec: 5 });
-  it('requires a private key for transcription but not for Edge TTS', async () => {
-    await expect(call(manager, owner, 'transcribe_audio', { audio_path: 'recording.mp3' })).rejects.toThrow(
-      'AUDIO_KEY_REQUIRED'
+  it('uses Codex without a private key and keeps Edge TTS independent', async () => {
+    const transcript = await done(
+      manager,
+      owner,
+      'transcribe_audio',
+      await call(manager, owner, 'transcribe_audio', { audio_path: 'recording.mp3' })
     );
+    expect(transcript).toMatchObject({ status: 'completed', model: 'gpt-6.3-astra' });
     const task = await done(
       manager,
       owner,
@@ -79,13 +83,25 @@ describe('host-owned audio tasks', () => {
   });
   it('isolates keys, output files and task IDs by owner and conversation', async () => {
     await manager.store.saveSettings('alice', { model: 'google/gemini-3.8-flash', apiKey: 'fixture-secret' });
-    expect(await manager.store.settings('bob')).toEqual({ model: 'google/gemini-3.8-flash', hasApiKey: false });
+    expect(await manager.store.settings('bob')).toEqual({ model: 'gpt-6.3-astra', hasApiKey: false });
     const task = await call(manager, owner, 'synthesize_speech', { text: '請留意。' });
     await expect(
       call(manager, { ...owner, userId: 'bob' }, 'synthesize_speech', { action: 'status', task_id: task.id })
     ).rejects.toThrow('AUDIO_TASK_NOT_FOUND');
     await expect(call(manager, owner, 'synthesize_speech', { text_path: '../outside.txt' })).rejects.toThrow(
       'AUDIO_FILE_FORBIDDEN'
+    );
+  });
+  it('aborts an in-progress media read on parent Stop', async () => {
+    const reading = manager.withMedia(
+      owner,
+      new AbortController().signal,
+      (signal) => new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }))
+    );
+    await manager.parentStop(owner, 'thread', 'turn-1');
+    await expect(reading).resolves.toBeUndefined();
+    await expect(manager.withMedia(owner, new AbortController().signal, async () => 1)).rejects.toThrow(
+      'AUDIO_PARENT_STOPPED'
     );
   });
   it('stops admission after parent Stop and ignores foreign-thread Stop', async () => {
@@ -119,7 +135,7 @@ describe('host-owned audio tasks', () => {
     });
     await restarted.close();
   });
-  it('keeps the selected model and key fixed when settings change during execution', async () => {
+  it('ignores legacy provider keys and model changes for current and future turns', async () => {
     let entered!: () => void;
     let release!: () => void;
     const started = new Promise<void>((resolve) => {
@@ -128,7 +144,7 @@ describe('host-owned audio tasks', () => {
     const barrier = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const seen: { model: string; key: string }[] = [];
+    const seen: string[] = [];
     await manager.close();
     manager = new AudioManager(directory, {
       catalog: { resolve: async (id) => ({ id, name: id, audioInput: true, parameters: [], reasoning: [] }) },
@@ -136,7 +152,8 @@ describe('host-owned audio tasks', () => {
       transcribe: async (options) => {
         entered();
         await barrier;
-        seen.push({ model: options.model.id, key: options.apiKey });
+        expect(options).not.toHaveProperty('apiKey');
+        seen.push(options.model.id);
         return { segments: [{ text: '請留意。', startSecond: 0, endSecond: 10 }] };
       },
     });
@@ -146,17 +163,14 @@ describe('host-owned audio tasks', () => {
     await started;
     await manager.store.saveSettings(owner.userId, { model: 'other/multimodal', apiKey: 'second-key' });
     release();
-    expect((await done(manager, owner, 'transcribe_audio', first)).model).toBe('google/gemini-3.8-flash');
+    expect((await done(manager, owner, 'transcribe_audio', first)).model).toBe('gpt-6.3-astra');
     await done(
       manager,
       owner,
       'transcribe_audio',
       await call(manager, owner, 'transcribe_audio', { audio_path: 'recording.mp3' })
     );
-    expect(seen).toEqual([
-      { model: 'google/gemini-3.8-flash', key: 'first-key' },
-      { model: 'other/multimodal', key: 'second-key' },
-    ]);
+    expect(seen).toEqual(['gpt-6.3-astra', 'gpt-6.3-astra']);
   });
   it('aborts work after parent Stop without publishing files or allowing another request', async () => {
     let entered!: () => void;
@@ -297,9 +311,9 @@ describe('listening track tasks', () => {
       JSON.stringify({ version: 1, title: '單元二', sections })
     );
 
-  it('publishes the track bundle and skips QA without a key', async () => {
+  it('publishes the track bundle and skips QA when verification is disabled', async () => {
     await writeProject([{ id: 'a', segments: [{ id: 's', type: 'speech', text: '請排隊。' }] }]);
-    const task = await render({ project_path: 'listening/unit.listening.json' });
+    const task = await render({ project_path: 'listening/unit.listening.json', verify: false });
     expect(task).toMatchObject({
       kind: 'track',
       status: 'completed',
@@ -314,7 +328,7 @@ describe('listening track tasks', () => {
     expect(transcribe).not.toHaveBeenCalled();
   });
 
-  it('runs QA with a configured key and records usage host-side only', async () => {
+  it('runs QA through Codex and records usage host-side only', async () => {
     await manager.store.saveSettings(owner.userId, { model: 'google/gemini-3.8-flash', apiKey: 'fixture-secret' });
     await writeProject([{ id: 'a', segments: [{ id: 's', type: 'speech', text: '請排隊。' }] }]);
     const task = await render({ project_path: 'listening/unit.listening.json' });

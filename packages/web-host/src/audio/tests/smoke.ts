@@ -1,4 +1,4 @@
-/** Explicit opt-in live MCP smoke: one paid transcription and two short Edge syntheses. */
+/** Explicit opt-in live MCP smoke: one Codex transcription and two short Edge syntheses. */
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createHash } from 'node:crypto';
@@ -8,13 +8,11 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createAudioRuntime } from '../routes.js';
-import { AudioStore } from '../store.js';
 import { signBrowserCapability } from '../../runtime/browser/types.js';
 import type { AudioTask } from '../types.js';
 
 export async function runAudioSmoke(source: string, root: string): Promise<void> {
-  const apiKey = process.env.AI_GATEWAY_API_KEY;
-  assert(apiKey, 'AI_GATEWAY_API_KEY is required for this explicit live smoke');
+  assert(process.env.AIONUI_MANAGED_CODEX_LAUNCHER, 'A managed Codex launcher is required');
   const workspace = path.join(root, 'workspace');
   await mkdir(workspace, { recursive: true });
   await copyFile(source, path.join(workspace, 'recording.mp3'));
@@ -56,7 +54,6 @@ export async function runAudioSmoke(source: string, root: string): Promise<void>
     stderr: 'pipe',
   });
   try {
-    const identity = { userId: 'audio-smoke', conversationId: 'lesson', workspace };
     // This synthetic Core fixture validates the same runtime headers without touching a live user's data.
     const lifecycle = await fetch(`${runtime.env.AIONUI_AUDIO_GATEWAY}/lifecycle`, {
       method: 'POST',
@@ -64,14 +61,13 @@ export async function runAudioSmoke(source: string, root: string): Promise<void>
       body: JSON.stringify({ event: 'start', event_id: 'smoke-start', thread_id: 'smoke-thread' }),
     });
     assert.equal(lifecycle.status, 200);
-    await new AudioStore(path.join(root, 'data')).saveSettings(identity.userId, {
-      model: 'google/gemini-3.8-flash',
-      apiKey,
-    });
     await client.connect(transport);
     const inventory = await client.listTools();
     assert.deepEqual(inventory.tools.map((tool) => tool.name).toSorted(), [
       'analyze_reference_audio',
+      'extract_audio',
+      'inspect_video',
+      'listen_audio',
       'render_listening_track',
       'synthesize_speech',
       'transcribe_audio',
@@ -101,6 +97,12 @@ export async function runAudioSmoke(source: string, root: string): Promise<void>
       for (const file of task.files) assert((await readFile(path.join(workspace, file.path))).length > 0);
       return task;
     };
+    const clip = await client.callTool({ name: 'listen_audio', arguments: { path: 'recording.mp3', duration: 2 } });
+    assert(
+      !clip.isError &&
+        Array.isArray(clip.content) &&
+        clip.content.some((part) => part.type === 'audio' && part.data.length > 0)
+    );
     const previousTask = process.env.AIONUI_AUDIO_SMOKE_TRANSCRIPTION_TASK_ID;
     const tasks = [
       previousTask
@@ -134,10 +136,6 @@ export async function runAudioSmoke(source: string, root: string): Promise<void>
   } finally {
     await client.close().catch(() => {});
     await transport.close().catch(() => {});
-    await new AudioStore(path.join(root, 'data')).saveSettings('audio-smoke', {
-      model: 'google/gemini-3.8-flash',
-      clearApiKey: true,
-    });
     await runtime.close();
     backend.closeAllConnections();
     await new Promise<void>((resolve) => backend.close(() => resolve()));

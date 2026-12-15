@@ -198,11 +198,11 @@
       "invalid": "Algunos campos no son válidos.",
       "limit": "Hay demasiadas tareas de audio en curso. Espera a que termine una.",
       "media": "No se pudo procesar el audio.",
-      "model": "El modelo de transcripción de Ajustes → Tools no admite audio.",
+      "model": "Comprueba la versión de Codex CLI y el acceso al audio de GPT-6.3 Astra.",
       "projectMissing": "El archivo del proyecto ya no existe.",
       "restarted": "El servidor se reinició mientras se creaba el audio. Créalo de nuevo.",
       "tooLong": "El audio superaría los 90 minutos.",
-      "keyRequired": "La transcripción necesita una clave de Vercel. Añádela en Ajustes → Tools o continúa sin ella.",
+      "keyRequired": "Inicia sesión en Codex en Ajustes → Agentes para transcribir.",
       "unavailable": "Las herramientas de audio no están disponibles ahora. Reinicia el servicio y vuelve a intentarlo.",
       "contentFiltered": "El servicio en la nube rechazó procesar este audio. No se reintentará automáticamente.",
       "truncated": "El servicio en la nube devolvió una respuesta incompleta. No se reintentará automáticamente.",
@@ -262,7 +262,7 @@
       "issues": "{{count}} frases pueden estar mal leídas",
       "issues_one": "{{count}} frase puede estar mal leída",
       "issues_other": "{{count}} frases pueden estar mal leídas",
-      "skipped": "Revisión de pronunciación omitida. Añade una clave de Vercel en Ajustes → Tools para activarla.",
+      "skipped": "Sin comprobación auditiva (QA).",
       "unaccept": "Deshacer",
       "notChecked": "Sin comprobación auditiva (QA).",
       "incomplete": "La comprobación auditiva (QA) no terminó; algunas frases no se comprobaron."
@@ -405,7 +405,7 @@
       "tools": "Herramientas de audio no disponibles",
       "tts": "Síntesis de voz no disponible",
       "render": "Creación de audio no disponible",
-      "noKey": "La transcripción automática está desactivada (sin clave de Vercel). Aun así puedes conservar el audio original, marcar y reemplazar partes a mano y crear el MP3.",
+      "noKey": "Inicia sesión en Codex en Ajustes → Agentes para transcribir.",
       "openSettings": "Abrir ajustes",
       "transcriptionUnavailable": "La transcripción automática no está disponible.",
       "show": "Mostrar estado de las herramientas",
@@ -504,7 +504,7 @@
     },
     "media": {
       "title": "Medios",
-      "upload": "Subir audio",
+      "upload": "Subir audio o vídeo",
       "fromText": "Desde texto",
       "empty": "Sube grabaciones o añade texto para empezar.",
       "queued": "Esperando procesamiento…",
@@ -533,7 +533,8 @@
       "fileEmpty": "El archivo está vacío.",
       "uploadFailed": "Error al subir. Inténtalo de nuevo.",
       "textRequired": "Escribe algo de texto primero.",
-      "textTooLarge": "El texto es demasiado largo. Divídelo en partes más pequeñas."
+      "textTooLarge": "El texto es demasiado largo. Divídelo en partes más pequeñas.",
+      "noAudio": "Este archivo no tiene pista de audio."
     },
     "chat": {
       "open": "Abrir en el chat",

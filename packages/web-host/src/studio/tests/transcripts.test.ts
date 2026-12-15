@@ -97,14 +97,11 @@ describe('timed transcripts', () => {
     const start = (segmentIds: string[]) =>
       manager.startEditorTask(owner, 'transcript', { project_path: 'project.listening.json', revision, segmentIds });
 
-    it('requires a transcription key and only accepts recording clips', async () => {
-      await expect(start(['c1'])).rejects.toThrow('AUDIO_KEY_REQUIRED');
-      await manager.store.saveSettings('alice', { model: 'google/gemini-3.8-flash', apiKey: 'fixture-secret' });
+    it('only accepts recording clips', async () => {
       await expect(start(['p1'])).rejects.toThrow('AUDIO_PROJECT_INVALID');
     });
 
     it('returns each clip’s text and cues without changing the project file', async () => {
-      await manager.store.saveSettings('alice', { model: 'google/gemini-3.8-flash', apiKey: 'fixture-secret' });
       const before = await readFile(path.join(owner.workspace, 'project.listening.json'), 'utf8');
       const task = await finished((await start(['c1', 'c2'])).id);
       expect(task).toMatchObject({ status: 'completed', kind: 'transcript', segmentIds: ['c1', 'c2'] });
