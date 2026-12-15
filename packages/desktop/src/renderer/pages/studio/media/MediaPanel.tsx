@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Alert,
   Button,
-  Empty,
   Message,
   Popconfirm,
   Space,
@@ -10,7 +10,7 @@ import {
   Tooltip,
   Upload as FileUpload,
 } from '@arco-design/web-react';
-import { AudioFile, Delete, Plus, Text, Upload } from '@icon-park/react';
+import { FolderOpen, AudioFile, Delete, Plus, Text, Upload } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 import type { AudioTaskView } from '@/common/types/platform/audioTools';
@@ -19,11 +19,10 @@ import { listeningError } from '@/renderer/pages/listening/data/api';
 import { errorKey, formatTimestamp } from '@/renderer/pages/listening/data/status';
 import type { EditorPanelContext } from '@/renderer/pages/listening/layout/ListeningEditor';
 import { blockSegments, textSegments } from '@/renderer/pages/studio/data/segments';
-import { studioApi } from '@/renderer/pages/studio/data/studioApi';
+import { ACCEPT, studioApi } from '@/renderer/pages/studio/data/studioApi';
 import { TextImportModal } from '@/renderer/pages/studio/media/TextImportModal';
 import styles from '@/renderer/pages/studio/StudioPage.module.css';
 
-const ACCEPT = '.mp3,.wav,.m4a,.aac,.ogg,.oga,.opus,.flac,.webm,.mp4,.m4v,.mov,.mkv,.avi,audio/*';
 const isActive = (task?: AudioTaskView): boolean => task?.status === 'queued' || task?.status === 'running';
 
 /**
@@ -34,17 +33,22 @@ export function MediaPanel({
   projectId,
   context,
   transcriptionAvailable,
+  startWithText,
+  initialError,
 }: {
   projectId: string;
   context: EditorPanelContext;
   transcriptionAvailable: boolean;
+  startWithText?: boolean;
+  initialError?: string;
 }): React.ReactElement {
   const { t } = useTranslation();
   const [message, messageHolder] = Message.useMessage();
   const { data: media, mutate, isLoading } = useSWR(['studio.media', projectId], ([, id]) => studioApi.media(id));
   const [uploading, setUploading] = useState(0);
   const [busyPath, setBusyPath] = useState<string>();
-  const [textOpen, setTextOpen] = useState(false);
+  const [error, setError] = useState(initialError);
+  const [textOpen, setTextOpen] = useState(!!startWithText);
   const imports = context.tasks.filter((task) => task.kind === 'import');
   /** Newest import task per recording; the host lists tasks newest first. */
   const importOf = (path: string) => imports.find((task) => task.sourcePath === path);
@@ -60,6 +64,7 @@ export function MediaPanel({
   const fail = (error: unknown, name?: string) =>
     message.error?.(`${name ? `${name}: ` : ''}${t(errorKey(listeningError(error).code))}`);
   const upload = async (file: File) => {
+    setError(undefined);
     setUploading((count) => count + 1);
     try {
       await studioApi.upload(projectId, file);
@@ -127,7 +132,7 @@ export function MediaPanel({
       {messageHolder}
       <div className={styles.mediaHeader}>
         <span className={styles.mediaTitle}>{t('messages.studio.media.title')}</span>
-        <Space size={4}>
+        <Space size={4} wrap>
           <FileUpload
             multiple
             accept={ACCEPT}
@@ -138,7 +143,7 @@ export function MediaPanel({
               return false;
             }}
           >
-            <Button size='small' type='primary' icon={<Upload />} loading={uploading > 0}>
+            <Button size='small' type='primary' icon={<Upload fill='currentColor' />} loading={uploading > 0}>
               {t('messages.studio.media.upload')}
             </Button>
           </FileUpload>
@@ -148,10 +153,14 @@ export function MediaPanel({
         </Space>
       </div>
       <div className={styles.mediaList}>
+        {error && <Alert type='error' content={t(errorKey(error))} />}
         {isLoading ? (
           <Spin className={styles.mediaLoading} />
         ) : !media?.length ? (
-          <Empty description={t('messages.studio.media.empty')} />
+          <div className={styles.empty}>
+            <FolderOpen size={32} fill='currentColor' />
+            <span>{t('messages.studio.media.empty')}</span>
+          </div>
         ) : (
           media.map((item) => {
             const task = importOf(item.path);
@@ -168,7 +177,7 @@ export function MediaPanel({
                   <Button
                     size='mini'
                     type='primary'
-                    icon={<Plus />}
+                    icon={<Plus fill='currentColor' />}
                     disabled={!ready || context.disabled}
                     loading={busy}
                     onClick={() => void add(item)}

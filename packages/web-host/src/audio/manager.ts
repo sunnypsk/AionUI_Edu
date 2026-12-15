@@ -278,6 +278,42 @@ export class AudioManager {
     if (analysis && !recent.includes(analysis)) recent.push(analysis);
     return recent.map(publicTask);
   }
+  /** Index full mixes once per library request without copying transcripts or other project data. */
+  async libraryMixes(userId: string, projectPath: string) {
+    await this.ready;
+    const mixes = new Map<string, StoredAudioTask>();
+    for (const task of this.tasks) {
+      if (
+        task.owner.userId !== userId ||
+        task.projectPath !== projectPath ||
+        task.kind !== 'track' ||
+        !['queued', 'running', 'completed'].includes(task.status) ||
+        task.previewSections?.length ||
+        !task.projectRevision
+      )
+        continue;
+      const key = task.owner.workspace + '\0' + task.projectRevision;
+      const previous = mixes.get(key);
+      if (!previous || previous.createdAt < task.createdAt) mixes.set(key, task);
+    }
+    return (workspace: string, revision: string) => {
+      const task = mixes.get(workspace + '\0' + revision);
+      if (task?.status === 'running' || task?.status === 'queued') {
+        return { rendering: { completed: task.completedChunks, total: task.totalChunks } };
+      }
+      const path = task?.files.find((file) => file.path.endsWith('.mp3'))?.path;
+      if (!task || !path || !task.durationSeconds) return undefined;
+      const findings = task.findings?.filter((f) => f.decision !== 'dismissed').length ?? 0;
+      const review = task.warnings.includes('AUDIO_QA_INCOMPLETE')
+        ? 'incomplete'
+        : !task.findings || task.warnings.includes('AUDIO_QA_SKIPPED')
+          ? 'unchecked'
+          : findings
+            ? 'flagged'
+            : 'clear';
+      return { preview: { path, durationSeconds: task.durationSeconds, review, findings } } as const;
+    };
+  }
   /** Cancel a track task from the editor, whoever started it. */
   async cancelTrack(owner: AudioOwner, id: string): Promise<AudioTask> {
     await this.ready;

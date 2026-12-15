@@ -3,12 +3,20 @@
   justify-content: center;
   padding: 48px 0;
 }
+.page :global(.arco-tag-green),
+.exportContent :global(.arco-tag-green) {
+  color: color-mix(in srgb, var(--success) 48%, var(--text-primary));
+}
+.page :global(.arco-tag-orange),
+.exportContent :global(.arco-tag-orange) {
+  color: color-mix(in srgb, var(--warning) 48%, var(--text-primary));
+}
 .editor {
   display: flex;
   flex-direction: column;
   gap: 16px;
   flex: 1;
-  min-height: 0;
+  min-height: 340px;
 }
 .details {
   margin-top: 4px;
@@ -39,11 +47,12 @@
 .resultTitle {
   font-weight: 600;
 }
-.qaWarning {
-  color: var(--warning);
+.qaWarning,
+.warningList {
+  color: color-mix(in srgb, var(--warning) 50%, var(--text-primary));
 }
 .qaClean {
-  color: var(--success);
+  color: color-mix(in srgb, var(--success) 55%, var(--text-primary));
 }
 .qaMuted {
   color: var(--text-secondary);
@@ -162,11 +171,26 @@
   gap: 8px;
   padding: 6px 8px;
   border-radius: 6px;
-  background: var(--bg-5);
-  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 9%, var(--bg-base));
+  border-inline-start: 3px solid var(--warning);
+  color: var(--text-primary);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
   font-size: 13px;
 }
 
+.qaIssue[data-decision] {
+  border-color: var(--bg-5);
+  background: var(--bg-2);
+  color: var(--text-secondary);
+}
+.qaIssue[data-decision='confirmed'] {
+  border-color: var(--primary);
+}
+.qaIssue > span:first-child {
+  width: 100%;
+  font-weight: 500;
+}
 /* Status summary, capability banners and task issues */
 .summary {
   display: flex;
@@ -194,6 +218,9 @@
   font-size: 12px;
 }
 .banners {
+  max-height: 22vh;
+  overflow: auto;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -328,7 +355,6 @@
 .warningList {
   margin: 0;
   padding-left: 18px;
-  color: var(--warning);
   font-size: 12px;
 }
 .advanced :global(.arco-collapse-item-header) {
@@ -441,7 +467,7 @@
   min-height: 0;
   padding: 16px 24px;
   box-sizing: border-box;
-  overflow: hidden;
+  overflow: auto;
   background: var(--bg-1);
 }
 .topBar {
@@ -506,7 +532,11 @@
 }
 /* Studio projects add a media browser on the left, as in a video editor's library pane. */
 .bodyWithMedia {
-  grid-template-columns: 280px minmax(0, 1fr) 320px;
+  grid-template-columns: clamp(244px, 20vw, 280px) minmax(0, 1fr) clamp(280px, 23vw, 320px);
+}
+.moreActions:global(.arco-btn),
+.panelTabs {
+  display: none;
 }
 .main {
   display: flex;
@@ -556,6 +586,7 @@
   color: var(--primary);
 }
 .timeline {
+  flex-shrink: 0;
   position: relative;
   overflow-x: auto;
   overflow-y: hidden;
@@ -737,6 +768,8 @@
   min-width: 0;
 }
 .playback {
+  flex-wrap: wrap;
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -769,4 +802,146 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+@media (max-width: 1140px) {
+  .page {
+    padding: 12px 16px;
+    gap: 12px;
+  }
+  .editor {
+    gap: 12px;
+  }
+  .body,
+  .bodyWithMedia {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .body:not([data-panel='inspector']) > .inspector,
+  .bodyWithMedia:not([data-panel='media']) > aside:first-of-type,
+  .body[data-panel] > .main {
+    display: none;
+  }
+  .panelTabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .panelTabs :global(.arco-btn)[aria-pressed='true'] {
+    color: var(--primary);
+    background: var(--message-user-bg);
+    box-shadow: inset 0 0 0 1px var(--primary);
+  }
+  .topBarActions {
+    margin-left: 0;
+    gap: 6px;
+  }
+  .searchBar {
+    margin-inline-start: auto;
+  }
+  .topBar {
+    gap: 8px;
+  }
+  .titleInput {
+    max-width: none;
+    min-width: 0;
+  }
+}
+@media (max-width: 900px) {
+  .moreActions:global(.arco-btn) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .topBarActions {
+    width: 100%;
+    max-height: 25vh;
+    overflow: auto;
+  }
+  .topBarActions[data-expanded='false'] {
+    display: none;
+  }
+  .saveState {
+    white-space: normal;
+  }
+  .editor {
+    min-height: 420px;
+  }
+  .searchBar {
+    flex: 1 1 230px;
+    min-width: 0;
+  }
+  .searchInput {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+  }
+  .transportBar {
+    gap: 6px;
+    padding-top: 8px;
+  }
+  .transportBar :global(.arco-btn),
+  .panelTabs :global(.arco-btn),
+  .segmentActions :global(.arco-btn) {
+    min-width: 32px;
+    height: 32px;
+  }
+  .zoom {
+    min-width: 125px;
+    flex: 1;
+    max-width: 220px;
+  }
+}
+@media (max-width: 600px) {
+  .page {
+    padding: 10px;
+    gap: 8px;
+  }
+  .editor {
+    gap: 8px;
+  }
+  .section {
+    padding: 8px;
+  }
+  .sectionHeader,
+  .segmentActions {
+    flex-wrap: wrap;
+  }
+  .topBar {
+    padding-bottom: 8px;
+  }
+  .topBar > :global(.arco-btn-text) {
+    padding-inline: 4px;
+    max-width: 48%;
+    white-space: normal;
+    height: auto;
+  }
+  .clipPreview {
+    order: 1;
+    flex-basis: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .playback {
+    width: 100%;
+    margin-right: 0;
+  }
+  .sectionSummary {
+    flex-basis: 120px;
+  }
+  .viewBar {
+    gap: 6px;
+  }
+  .panelTabs {
+    margin-inline-start: auto;
+  }
+  .searchBar {
+    flex-basis: 100%;
+  }
+  .scriptRow {
+    padding: 0 4px;
+  }
+  .exportContent {
+    max-height: 60dvh;
+  }
 }

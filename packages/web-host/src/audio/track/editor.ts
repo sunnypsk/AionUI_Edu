@@ -13,7 +13,8 @@ import { SEGMENT_CACHE, speechMetaSchema } from './render.js';
 import { QA_THRESHOLD, qaRecordSchema, speechSimilarity, type QaRecord } from './verify.js';
 
 export const PROJECT_SUFFIX = '.listening.json';
-const revisionOf = (text: string): string => createHash('sha256').update(text).digest('hex').slice(0, 16);
+/** Stable identifier of the exact saved project text, shared with the studio library. */
+export const revisionOf = (text: string): string => createHash('sha256').update(text).digest('hex').slice(0, 16);
 const writes = new Map<string, Promise<unknown>>();
 
 /** Only listening project files are editable through this API; other workspace files stay agent/preview-owned. */

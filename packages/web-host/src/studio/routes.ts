@@ -84,7 +84,10 @@ export async function handleStudio(
   if (!match) throw new Error('INVALID_REQUEST');
   const [, id, action = ''] = match;
   if (!id) {
-    if (req.method === 'GET') return send(200, { data: await projects.list(userId) });
+    if (req.method === 'GET') {
+      const mix = await context.manager.libraryMixes(userId, STUDIO_PROJECT_FILE);
+      return send(200, { data: await projects.list(userId, mix) });
+    }
     if (req.method === 'POST') {
       const input = z.object({ title }).parse(await context.readJson());
       return send(200, { data: await projects.create(userId, input.title) });

@@ -51,6 +51,10 @@ The isolated, no-inference compatibility gate is `bun packages/web-host/src/runt
 
 ## Audio tools
 
+In **Audio Studio**, choose **Upload audio or video** to start a project from a recording, **Start with a script** to paste text or import a TXT file, or **Quick text-to-speech** to generate a short Cantonese clip without a project. After importing a recording, select **Add to timeline** in **Media** to insert its blocks. On smaller screens, switch between **Media**, **Script**, **Timeline** and **Inspector**. Open **More** for project actions including **Export**.
+
+**Recently edited** shows render progress and lets you play a full MP3 matching the saved revision. The waveform loads when the card comes into view. The review badge covers the full recording check. Open **Export** in the project for individual pronunciation checks and review decisions.
+
 Audio understanding and transcription use the managed Codex CLI and its ChatGPT login. **Settings → Tools → Audio tools** checks the active account, the `gpt-6.3-astra` audio capability and local media dependencies. The bundled CLI is `0.177.4`. A version selected under **Settings → Agents** takes precedence, so update it there if Astra audio is unavailable. All WebUI users share the container's Codex account and its limits. Old provider settings are left on disk and ignored. Audio tools never send recordings to a fallback model.
 
 For a new chat with a recording, video or Studio project, GPT-6.3 Astra is the default unless you saved a chat model. To ask about sounds or footage, use GPT-6.3 Astra. The conversation-scoped `aionui_audio` MCP server provides three immediate operations on workspace-relative paths.

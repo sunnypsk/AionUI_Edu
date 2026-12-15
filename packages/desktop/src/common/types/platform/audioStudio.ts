@@ -24,6 +24,14 @@ export type StudioProject = {
   /** Workspace-relative project file opened by the listening editor. */
   projectPath: string;
   segments: number;
+  rendering?: { completed: number; total: number };
+  /** Latest full mix of the current revision only. Review describes the full recording check. */
+  preview?: {
+    path: string;
+    durationSeconds: number;
+    review: 'unchecked' | 'incomplete' | 'flagged' | 'clear';
+    findings: number;
+  };
   createdAt: number;
   updatedAt: number;
 };

@@ -495,6 +495,16 @@
   "studio": {
     "nav": "音频工作室",
     "library": {
+      "importHint": "识别对话、停顿和提示音",
+      "script": "从剧本开始",
+      "scriptHint": "粘贴文字或导入 TXT 文件",
+      "speechHint": "用粤语朗读并直接下载音频",
+      "recent": "最近编辑",
+      "draft": "草稿",
+      "unchecked": "成品未检查",
+      "incomplete": "成品检查未完成",
+      "flagged": "成品问题 · {{count}}",
+      "clear": "成品检查未发现问题",
       "title": "音频工作室",
       "subtitle": "用录音和文字制作音频项目。",
       "new": "新建项目",

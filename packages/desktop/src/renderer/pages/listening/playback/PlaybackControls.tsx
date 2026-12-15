@@ -33,7 +33,7 @@ export function PlaybackControls({ player }: { player: Player }): React.ReactEle
       <Button
         size='small'
         type='primary'
-        icon={player.playing ? <PauseOne /> : <PlayOne />}
+        icon={player.playing ? <PauseOne fill='currentColor' /> : <PlayOne fill='currentColor' />}
         aria-label={t(player.playing ? 'messages.listening.player.pause' : 'messages.listening.player.play')}
         disabled={!player.duration}
         onClick={player.toggle}

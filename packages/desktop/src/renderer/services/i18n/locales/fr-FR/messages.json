@@ -495,6 +495,16 @@
   "studio": {
     "nav": "Studio audio",
     "library": {
+      "importHint": "Repérez les dialogues, pauses et signaux",
+      "script": "Partir d’un script",
+      "scriptHint": "Collez du texte ou importez un fichier TXT",
+      "speechHint": "Écoutez en cantonais et téléchargez",
+      "recent": "Modifications récentes",
+      "draft": "Brouillon",
+      "unchecked": "Audio non vérifié",
+      "incomplete": "Vérification incomplète",
+      "flagged": "Problèmes audio · {{count}}",
+      "clear": "Aucun problème audio détecté",
       "title": "Studio audio",
       "subtitle": "Créez des projets audio à partir d’enregistrements et de texte.",
       "new": "Nouveau projet",

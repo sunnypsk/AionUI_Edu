@@ -13,6 +13,7 @@ import type {
   StudioProject,
 } from '../../../desktop/src/common/types/platform/audioStudio.ts';
 import { ownerId, type AudioOwner } from '../audio/types.js';
+import { revisionOf } from '../audio/track/editor.js';
 import { workspaceFile } from '../audio/providers/media.js';
 
 /** Every studio project folder holds exactly one editable project file at this workspace-relative path. */
@@ -24,6 +25,8 @@ export const STUDIO_BLOCKS_DIR = '.studio/blocks';
 export const STUDIO_AUDIO = /\.(?:mp3|wav|m4a|aac|ogg|oga|opus|flac|webm)$/i;
 export const MAX_STUDIO_PROJECTS = 200;
 const MAX_MEDIA = 200;
+
+type MixLookup = (workspace: string, revision: string) => Pick<StudioProject, 'preview' | 'rendering'> | undefined;
 
 const projectId = z.string().uuid();
 export const blocksSchema = z
@@ -108,7 +111,7 @@ export class StudioProjects {
   async owner(userId: string, id: string): Promise<AudioOwner> {
     return { userId, conversationId: `studio-${projectId.parse(id)}`, workspace: await this.directory(userId, id) };
   }
-  private async summary(userId: string, id: string): Promise<StudioProject | undefined> {
+  private async summary(userId: string, id: string, mix?: MixLookup): Promise<StudioProject | undefined> {
     const workspace = await this.directory(userId, id).catch((): undefined => undefined);
     if (!workspace) return undefined;
     const file = path.join(workspace, STUDIO_PROJECT_FILE);
@@ -116,8 +119,11 @@ export class StudioProjects {
     if (!info?.isFile()) return undefined;
     let title = '';
     let segments = 0;
+    let output: ReturnType<MixLookup>;
     try {
-      const value = JSON.parse(await readFile(file, 'utf8')) as Partial<ListeningProject>;
+      const text = await readFile(file, 'utf8');
+      const value = JSON.parse(text) as Partial<ListeningProject>;
+      if (mix) output = mix(workspace, revisionOf(text));
       title = typeof value.title === 'string' ? value.title : '';
       segments = Array.isArray(value.sections)
         ? value.sections.reduce(
@@ -135,15 +141,16 @@ export class StudioProjects {
       workspace,
       projectPath: STUDIO_PROJECT_FILE,
       segments,
+      ...output,
       createdAt: Math.round(created.birthtimeMs || created.ctimeMs),
       updatedAt: Math.round(info.mtimeMs),
     };
   }
   /** The user's projects, most recently edited first. */
-  async list(userId: string): Promise<StudioProject[]> {
+  async list(userId: string, mix?: MixLookup): Promise<StudioProject[]> {
     const names = await readdir(this.userRoot(userId)).catch((): string[] => []);
     const projects = await Promise.all(
-      names.filter((name) => projectId.safeParse(name).success).map((name) => this.summary(userId, name))
+      names.filter((name) => projectId.safeParse(name).success).map((name) => this.summary(userId, name, mix))
     );
     return projects
       .filter((project): project is StudioProject => !!project)

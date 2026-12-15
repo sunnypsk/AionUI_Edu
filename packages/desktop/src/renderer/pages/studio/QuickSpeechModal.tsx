@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, Input, InputNumber, Message, Modal, Radio, Select, Space } from '@arco-design/web-react';
+import { Button, Input, InputNumber, Message, Modal, Radio, Select } from '@arco-design/web-react';
 import { Download } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -117,63 +117,74 @@ export function QuickSpeechModal({ visible, onClose }: { visible: boolean; onClo
           autoSize={{ minRows: 6, maxRows: 14 }}
           onChange={(value) => update({ text: value })}
         />
-        <Space size={8} wrap>
-          <Select
-            size='small'
-            className={styles.speechSetting}
-            aria-label={t('messages.listening.fields.voice')}
-            prefix={t('messages.listening.fields.voice')}
-            value={input.voice}
-            options={AUDIO_VOICES.map((voice) => ({ value: voice, label: t(`messages.listening.voices.${voice}`) }))}
-            onChange={(voice: AudioVoice) => update({ voice })}
-          />
-          <Select
-            size='small'
-            className={styles.speechSetting}
-            aria-label={t('messages.listening.fields.defaultRate')}
-            prefix={t('messages.listening.fields.defaultRate')}
-            value={input.rate}
-            options={RATE_OPTIONS.map((rate) => ({
-              value: rate,
-              label: rate === '+0%' ? t('messages.listening.fields.rateNormal') : rate,
-            }))}
-            onChange={(rate: string) => update({ rate })}
-          />
-          <InputNumber
-            size='small'
-            className={styles.speechSetting}
-            aria-label={t('messages.listening.fields.volume')}
-            prefix={t('messages.listening.fields.volume')}
-            suffix='%'
-            step={5}
-            min={-100}
-            max={100}
-            precision={0}
-            value={Number.parseFloat(input.volume)}
-            onChange={(value) => update({ volume: offset(value, '%') })}
-          />
-          <InputNumber
-            size='small'
-            className={styles.speechSetting}
-            aria-label={t('messages.listening.fields.pitch')}
-            prefix={t('messages.listening.fields.pitch')}
-            suffix='Hz'
-            step={5}
-            min={-100}
-            max={100}
-            precision={0}
-            value={Number.parseFloat(input.pitch)}
-            onChange={(value) => update({ pitch: offset(value, 'Hz') })}
-          />
-          <Radio.Group
-            type='button'
-            size='small'
-            aria-label={t('messages.studio.speech.format')}
-            value={input.format}
-            options={QUICK_SPEECH_FORMATS.map((format) => ({ value: format, label: format.toUpperCase() }))}
-            onChange={(format: QuickSpeechFormat) => update({ format })}
-          />
-        </Space>
+        <div className={styles.speechControls}>
+          <div className={styles.voiceField}>
+            <span>{t('messages.listening.fields.voice')}</span>
+            <Select
+              size='default'
+              className={styles.speechSetting}
+              aria-label={t('messages.listening.fields.voice')}
+              value={input.voice}
+              options={AUDIO_VOICES.map((voice) => ({ value: voice, label: t(`messages.listening.voices.${voice}`) }))}
+              onChange={(voice: AudioVoice) => update({ voice })}
+            />
+          </div>
+          <div className={styles.voiceField}>
+            <span>{t('messages.listening.fields.defaultRate')}</span>
+            <Select
+              size='default'
+              className={styles.speechSetting}
+              aria-label={t('messages.listening.fields.defaultRate')}
+              value={input.rate}
+              options={RATE_OPTIONS.map((rate) => ({
+                value: rate,
+                label: rate === '+0%' ? t('messages.listening.fields.rateNormal') : rate,
+              }))}
+              onChange={(rate: string) => update({ rate })}
+            />
+          </div>
+          <div>
+            <span>{t('messages.listening.fields.volume')}</span>
+            <InputNumber
+              size='default'
+              className={styles.speechSetting}
+              aria-label={t('messages.listening.fields.volume')}
+              suffix='%'
+              step={5}
+              min={-100}
+              max={100}
+              precision={0}
+              value={Number.parseFloat(input.volume)}
+              onChange={(value) => update({ volume: offset(value, '%') })}
+            />
+          </div>
+          <div>
+            <span>{t('messages.listening.fields.pitch')}</span>
+            <InputNumber
+              size='default'
+              className={styles.speechSetting}
+              aria-label={t('messages.listening.fields.pitch')}
+              suffix='Hz'
+              step={5}
+              min={-100}
+              max={100}
+              precision={0}
+              value={Number.parseFloat(input.pitch)}
+              onChange={(value) => update({ pitch: offset(value, 'Hz') })}
+            />
+          </div>
+          <div className={styles.formatField}>
+            <span>{t('messages.studio.speech.format')}</span>
+            <Radio.Group
+              type='button'
+              size='default'
+              aria-label={t('messages.studio.speech.format')}
+              value={input.format}
+              options={QUICK_SPEECH_FORMATS.map((format) => ({ value: format, label: format.toUpperCase() }))}
+              onChange={(format: QuickSpeechFormat) => update({ format })}
+            />
+          </div>
+        </div>
         {result && current ? (
           <audio
             controls

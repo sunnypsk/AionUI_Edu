@@ -1,8 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { Alert, Button, Spin } from '@arco-design/web-react';
 import { Communication } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import useSWR from 'swr';
 import { listeningApi } from '@/renderer/pages/listening/data/api';
 import type { EditorSource } from '@/renderer/pages/listening/data/source';
@@ -29,6 +29,13 @@ export default function StudioEditorPage(): React.ReactElement {
   const { t } = useTranslation();
   const { projectId = '' } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [{ start, uploadError }] = useState(
+    () => (location.state as { start?: 'media' | 'text'; uploadError?: string } | null) ?? {}
+  );
+  useEffect(() => {
+    if (start && location.state) navigate(location.pathname, { replace: true, state: null });
+  }, [start, location.pathname, location.state, navigate]);
   const { data: projects, error, isLoading, mutate } = useSWR('studio.projects', studioApi.list);
   const exists = !!projects?.some((project) => project.id === projectId);
   const source = useMemo(
@@ -72,9 +79,16 @@ export default function StudioEditorPage(): React.ReactElement {
   return (
     <ListeningEditor
       source={source}
+      startWithMedia={start === 'media'}
       onBack={back}
       sidePanel={(context) => (
-        <MediaPanel projectId={projectId} context={context} transcriptionAvailable={transcriptionAvailable} />
+        <MediaPanel
+          projectId={projectId}
+          context={context}
+          initialError={uploadError}
+          startWithText={start === 'text'}
+          transcriptionAvailable={transcriptionAvailable}
+        />
       )}
       headerActions={({ title, flush }) => (
         <Button

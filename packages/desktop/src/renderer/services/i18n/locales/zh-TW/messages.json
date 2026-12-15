@@ -495,6 +495,16 @@
   "studio": {
     "nav": "音訊工作室",
     "library": {
+      "importHint": "辨識對話、停頓和提示音",
+      "script": "從劇本開始",
+      "scriptHint": "貼上文字或匯入 TXT 檔",
+      "speechHint": "用廣東話朗讀，直接下載音檔",
+      "recent": "最近編輯",
+      "draft": "草稿",
+      "unchecked": "成品未檢查",
+      "incomplete": "成品檢查未完成",
+      "flagged": "成品問題 · {{count}}",
+      "clear": "成品檢查未發現問題",
       "title": "音訊工作室",
       "subtitle": "用錄音和文字製作音訊專案。",
       "new": "新增專案",

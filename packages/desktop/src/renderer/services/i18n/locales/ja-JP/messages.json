@@ -495,6 +495,16 @@
   "studio": {
     "nav": "オーディオスタジオ",
     "library": {
+      "importHint": "会話、間、合図の音を検出",
+      "script": "台本から始める",
+      "scriptHint": "テキストを貼り付けるか TXT を読み込む",
+      "speechHint": "広東語で読み上げてダウンロード",
+      "recent": "最近編集したプロジェクト",
+      "draft": "下書き",
+      "unchecked": "音声未確認",
+      "incomplete": "音声確認が未完了",
+      "flagged": "音声の問題 · {{count}}",
+      "clear": "音声の問題なし",
       "title": "オーディオスタジオ",
       "subtitle": "録音とテキストから音声プロジェクトを作成します。",
       "new": "新規プロジェクト",

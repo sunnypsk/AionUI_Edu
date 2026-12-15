@@ -74,11 +74,13 @@ export function ListeningEditor({
   source,
   onBack,
   sidePanel,
+  startWithMedia,
   headerActions,
 }: {
   /** Undefined while the owning conversation or studio project is still loading. */
   source: EditorSource | undefined;
   onBack?: () => void;
+  startWithMedia?: boolean;
   sidePanel?: (context: EditorPanelContext) => React.ReactNode;
   /** Extra header buttons; `flush` saves pending edits first and resolves true when nothing is left unsaved. */
   headerActions?: (context: { title?: string; flush: () => Promise<boolean> }) => React.ReactNode;
@@ -118,8 +120,22 @@ export function ListeningEditor({
     { revalidateOnFocus: false, shouldRetryOnError: false }
   );
   const capabilities = readCapabilities(reported);
+  const [panel, setPanel] = useState<'media' | 'inspector'>();
+  useEffect(() => {
+    const compact = window.matchMedia?.('(max-width: 1140px)');
+    if (!compact) return;
+    if (compact.matches && startWithMedia) setPanel('media');
+    const restore = () => {
+      if (!compact.matches) setPanel(undefined);
+    };
+    compact.addEventListener?.('change', restore);
+    return () => compact.removeEventListener?.('change', restore);
+  }, [startWithMedia]);
   const [focus, setFocus] = useState<{ id: string; nonce: number }>();
-  const jump = useCallback((id: string) => setFocus((previous) => ({ id, nonce: (previous?.nonce ?? 0) + 1 })), []);
+  const jump = useCallback((id: string) => {
+    setPanel(undefined);
+    setFocus((previous) => ({ id, nonce: (previous?.nonce ?? 0) + 1 }));
+  }, []);
   const { state: savedState, draft: project, busy } = model;
   const state = useMemo(
     () => (project && savedState ? previewState(project, savedState) : savedState),
@@ -265,6 +281,7 @@ export function ListeningEditor({
       const index = anchorId ? section.segments.findIndex((s) => s.id === anchorId) + 1 : section.segments.length;
       slot = { sectionId: section.id, index };
     }
+    setPanel(undefined);
     const { sectionId, index } = slot;
     model.edit((current) =>
       segments.reduce((next, segment, offset) => insertSegment(next, sectionId, index + offset, segment), current)
@@ -350,6 +367,7 @@ export function ListeningEditor({
       <div className={styles.page}>
         <TopBar
           title={project?.title}
+          backLabel={source?.studio ? t('messages.studio.editor.backToLibrary') : undefined}
           disabled={disabled}
           onTitleChange={(title) => model.edit((current) => ({ ...current, title }))}
           onBack={onBack ? () => void close() : undefined}
@@ -487,13 +505,34 @@ export function ListeningEditor({
               <Radio.Group
                 type='button'
                 size='small'
-                value={view}
-                onChange={(value: ViewMode) => setView(value)}
+                value={panel ?? view}
+                onChange={(value: ViewMode) => {
+                  setPanel(undefined);
+                  setView(value);
+                }}
                 options={[
                   { value: 'script', label: t('messages.listening.view.script') },
                   { value: 'timeline', label: t('messages.listening.view.timeline') },
                 ]}
               />
+              <div className={styles.panelTabs}>
+                {sidePanel && (
+                  <Button
+                    size='small'
+                    aria-pressed={panel === 'media'}
+                    onClick={() => setPanel(panel === 'media' ? undefined : 'media')}
+                  >
+                    {t('messages.studio.media.title')}
+                  </Button>
+                )}
+                <Button
+                  size='small'
+                  aria-pressed={panel === 'inspector'}
+                  onClick={() => setPanel(panel === 'inspector' ? undefined : 'inspector')}
+                >
+                  {t('messages.listening.inspector.title')}
+                </Button>
+              </div>
               <SearchBar
                 onQuery={setPhrase}
                 project={project}
@@ -503,7 +542,7 @@ export function ListeningEditor({
                 }}
               />
             </div>
-            <div className={sidePanel ? `${styles.body} ${styles.bodyWithMedia}` : styles.body}>
+            <div data-panel={panel} className={sidePanel ? `${styles.body} ${styles.bodyWithMedia}` : styles.body}>
               {sidePanel?.({ project, tasks: state.tasks, disabled, insert: insertSegments })}
               <div className={styles.main}>
                 {view === 'script' ? (

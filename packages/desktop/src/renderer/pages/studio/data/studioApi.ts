@@ -7,6 +7,8 @@ import type {
   StudioUpload,
 } from '@/common/types/platform/audioStudio';
 
+export const ACCEPT = '.mp3,.wav,.m4a,.aac,.ogg,.oga,.opus,.flac,.webm,.mp4,.m4v,.mov,.mkv,.avi,audio/*';
+
 const ROOT = '/api/edu/audio/studio/projects';
 /** Titles and scripts are user content, so request bodies are never logged. */
 const SENSITIVE = { sensitive: true };

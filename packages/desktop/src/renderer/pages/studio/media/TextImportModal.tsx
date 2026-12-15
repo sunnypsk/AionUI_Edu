@@ -55,6 +55,7 @@ export function TextImportModal({
   return (
     <Modal
       visible={visible}
+      className={styles.namingModal}
       title={t('messages.studio.text.title')}
       okText={t('messages.studio.text.add')}
       okButtonProps={{ disabled: !text.trim() }}

@@ -122,6 +122,23 @@ describe('revision-bound source replacements', () => {
     expect(speak).toHaveBeenCalledTimes(1);
     expect(await readFile(path.join(owner.workspace, 'source.mp3'), 'utf8')).toBe('10:original');
   });
+  it('only offers a full library preview for the matching owner, workspace and saved version', async () => {
+    const { revision } = await readProjectState(owner.workspace, projectPath);
+    await wait((await manager.startUserTrack(owner, { project_path: projectPath, only_sections: ['a'] })).id);
+    expect((await manager.libraryMixes(owner.userId, projectPath))(owner.workspace, revision)).toBeUndefined();
+    await wait((await manager.startUserTrack(owner, { project_path: projectPath })).id);
+    const mix = await manager.libraryMixes(owner.userId, projectPath);
+    expect(mix(owner.workspace, revision)?.preview).toMatchObject({
+      durationSeconds: 10,
+      review: 'incomplete',
+      path: expect.stringMatching(/track\.mp3$/),
+    });
+    expect([
+      mix(owner.workspace, 'stale'),
+      mix('another', revision),
+      (await manager.libraryMixes('other', projectPath))(owner.workspace, revision),
+    ]).toEqual([undefined, undefined, undefined]);
+  });
   it('limits mix decisions to the workspace and original revision and leaves audio and project intact', async () => {
     await manager.close();
     const finding = { start: 2, end: 3, kind: 'noise', detail: 'Click', suggestion: 'Check splice' };
@@ -133,11 +150,17 @@ describe('revision-bound source replacements', () => {
     });
     const original = await readProjectState(owner.workspace, projectPath);
     const task = await wait((await manager.startUserTrack(owner, { project_path: projectPath })).id);
+    expect(
+      (await manager.libraryMixes(owner.userId, projectPath))(owner.workspace, original.revision)?.preview
+    ).toMatchObject({ review: 'flagged', findings: 1 });
     expect(task.findings).toEqual([{ ...finding, segmentId: 'clip' }]);
     await expect(
       manager.decideFinding({ ...owner, userId: 'other' }, projectPath, task.id, 0, 'confirmed')
     ).rejects.toThrow('AUDIO_TASK_NOT_FOUND');
     await manager.decideFinding(owner, projectPath, task.id, 0, 'dismissed');
+    expect(
+      (await manager.libraryMixes(owner.userId, projectPath))(owner.workspace, original.revision)?.preview
+    ).toMatchObject({ review: 'clear', findings: 0 });
     expect((await wait(task.id)).findings?.[0].decision).toBe('dismissed');
     expect((await readProjectState(owner.workspace, projectPath)).revision).toBe(original.revision);
     await saveProject(owner.workspace, projectPath, { ...original.project!, title: 'updated' }, original.revision);

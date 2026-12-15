@@ -495,6 +495,16 @@
   "studio": {
     "nav": "Estudio de audio",
     "library": {
+      "importHint": "Detecta diálogos, pausas y señales",
+      "script": "Empezar con un guion",
+      "scriptHint": "Pega texto o importa un archivo TXT",
+      "speechHint": "Escucha en cantonés y descarga el audio",
+      "recent": "Editados recientemente",
+      "draft": "Borrador",
+      "unchecked": "Audio sin revisar",
+      "incomplete": "Revisión incompleta",
+      "flagged": "Problemas de audio · {{count}}",
+      "clear": "Sin problemas de audio",
       "title": "Estudio de audio",
       "subtitle": "Crea proyectos de audio a partir de grabaciones y texto.",
       "new": "Nuevo proyecto",

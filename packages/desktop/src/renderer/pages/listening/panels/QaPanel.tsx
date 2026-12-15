@@ -38,7 +38,7 @@ export function QaPanel({
         <>
           <strong>{t('messages.listening.review.title')}</strong>
           {current.findings.map((finding, index) => (
-            <div key={current.id + '-' + index} className={styles.qaIssue}>
+            <div key={current.id + '-' + index} className={styles.qaIssue} data-decision={finding.decision}>
               <span>
                 {formatTimestamp(finding.start)}–{formatTimestamp(finding.end)} · {finding.detail}
               </span>

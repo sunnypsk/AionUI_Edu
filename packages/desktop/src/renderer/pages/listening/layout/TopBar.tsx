@@ -1,29 +1,32 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Button, Input } from '@arco-design/web-react';
-import { Left } from '@icon-park/react';
+import { Left, More } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
 import styles from '@/renderer/pages/listening/ListeningPage.module.css';
 
 /** Editor header: back to the conversation, the editable project title, and project-wide actions. */
 export function TopBar({
   title,
+  backLabel,
   disabled,
   onTitleChange,
   onBack,
   children,
 }: {
   title?: string;
+  backLabel?: string;
   disabled: boolean;
   onTitleChange: (title: string) => void;
   onBack?: () => void;
   children?: React.ReactNode;
 }): React.ReactElement {
   const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
   return (
     <header className={styles.topBar}>
       {onBack && (
         <Button type='text' icon={<Left />} onClick={onBack}>
-          {t('messages.listening.page.back')}
+          {backLabel ?? t('messages.listening.page.back')}
         </Button>
       )}
       {title !== undefined && (
@@ -38,7 +41,16 @@ export function TopBar({
           onChange={onTitleChange}
         />
       )}
-      <div className={styles.topBarActions}>{children}</div>
+      <Button
+        className={styles.moreActions}
+        icon={<More />}
+        aria-label={t('common.more')}
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      />
+      <div className={styles.topBarActions} data-expanded={expanded}>
+        {children}
+      </div>
     </header>
   );
 }

@@ -6,6 +6,7 @@ import { SWRConfig } from 'swr';
 import type { StudioMedia, StudioProject } from '@/common/types/platform/audioStudio';
 import type { AudioTaskView } from '@/common/types/platform/audioTools';
 import type { ListeningProject, ListeningSegment, ListeningState } from '@/common/types/platform/listeningProject';
+import { studioApi } from '@/renderer/pages/studio/data/studioApi';
 import StudioLibraryPage from '@/renderer/pages/studio';
 import StudioEditorPage from '@/renderer/pages/studio/StudioEditorPage';
 
@@ -57,6 +58,7 @@ const transcriptTask: AudioTaskView = {
   files: [],
   warnings: [],
 };
+let projects: StudioProject[];
 let media: StudioMedia[];
 let state: ListeningState;
 
@@ -80,6 +82,7 @@ const show = (entry: string) =>
 
 describe('audio studio pages', () => {
   beforeEach(() => {
+    projects = [summary];
     media = [];
     state = {
       path: 'project.listening.json',
@@ -91,7 +94,7 @@ describe('audio studio pages', () => {
     };
     transport.request.mockReset().mockImplementation(async (method: string, path: string, body?: unknown) => {
       const route = String(path);
-      if (route === '/api/edu/audio/studio/projects' && method === 'GET') return [summary];
+      if (route === '/api/edu/audio/studio/projects' && method === 'GET') return projects;
       if (route === '/api/edu/audio/studio/projects' && method === 'POST')
         return { ...summary, id: 'p2', title: (body as { title: string }).title };
       if (route.startsWith('/api/edu/audio/studio/projects/p1/media/blocks'))
@@ -143,6 +146,75 @@ describe('audio studio pages', () => {
     );
     // p2 is not in the mocked list, so the editor route reports it as missing.
     expect(await screen.findByText('messages.studio.errors.projectNotFound')).toBeTruthy();
+  });
+
+  it('distinguishes drafts from reviewed mixes and opens projects separately from playback', async () => {
+    projects.push({
+      ...summary,
+      id: 'p2',
+      title: 'Mix',
+      preview: { path: 'audio/export/track.mp3', durationSeconds: 11, review: 'flagged', findings: 1 },
+    });
+    show('/audio');
+    expect(await screen.findByText('messages.studio.library.draft')).toBeTruthy();
+    expect(screen.getByText('messages.studio.library.flagged')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /messages.listening.player.play/ })).toHaveLength(1);
+  });
+
+  it('shows render progress without offering playback of an unfinished track', async () => {
+    projects = [{ ...summary, rendering: { completed: 2, total: 5 } }];
+    show('/audio');
+    expect(await screen.findByText('messages.listening.status.running')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /messages.listening.player.play/ })).toBeNull();
+  });
+
+  it('keeps the created project open for retry when the initial upload fails', async () => {
+    projects.push({ ...summary, id: 'p2' });
+    const upload = vi.spyOn(studioApi, 'upload').mockRejectedValueOnce(new Error('offline'));
+    try {
+      const { container } = show('/audio');
+      const file = new File(['test'], 'Class recording.mp4', { type: 'video/mp4' });
+      fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [file] } });
+      expect(await screen.findByDisplayValue('Class recording')).toBeTruthy();
+      fireEvent.click(await screen.findByRole('button', { name: 'common.create' }));
+      expect(await screen.findByText('messages.listening.errors.generic')).toBeTruthy();
+      expect(upload).toHaveBeenCalledWith('p2', file);
+    } finally {
+      upload.mockRestore();
+    }
+  });
+
+  it('opens script import after creating a named project', async () => {
+    projects.push({ ...summary, id: 'p2' });
+    show('/audio');
+    fireEvent.click(await screen.findByRole('button', { name: /messages.studio.library.script/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'common.create' }));
+    expect(await screen.findByRole('textbox', { name: 'messages.studio.text.title' })).toBeTruthy();
+  });
+
+  it('switches panels without discarding the search and returns to the studio library', async () => {
+    show('/audio/p1');
+    const mediaButton = await screen.findByRole('button', { name: 'messages.studio.media.title' });
+    const search = screen.getByRole('textbox', { name: 'messages.listening.search.placeholder' });
+    fireEvent.change(search, { target: { value: 'rain' } });
+    fireEvent.click(mediaButton);
+    fireEvent.click(screen.getByRole('radio', { name: 'messages.listening.view.script' }));
+    expect(mediaButton.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(mediaButton);
+    fireEvent.click(screen.getByRole('button', { name: 'messages.listening.inspector.title' }));
+    expect(mediaButton.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByDisplayValue('rain')).toBe(search);
+    fireEvent.click(screen.getByRole('button', { name: 'messages.studio.editor.backToLibrary' }));
+    expect(await screen.findByText('messages.studio.library.recent')).toBeTruthy();
+  });
+
+  it('keeps the upload, script and quick speech actions available in an empty library', async () => {
+    projects = [];
+    show('/audio');
+    expect(await screen.findByText('messages.studio.library.empty')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /messages.studio.speech.open/ }));
+    expect(await screen.findByRole('textbox', { name: 'messages.studio.speech.textLabel' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'messages.studio.speech.generate' })).toBeDisabled();
   });
 
   it('loads a studio project by id without a conversation', async () => {

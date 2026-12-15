@@ -495,6 +495,16 @@
   "studio": {
     "nav": "Ses Stüdyosu",
     "library": {
+      "importHint": "Konuşma, duraklama ve sinyalleri algıla",
+      "script": "Metinle başla",
+      "scriptHint": "Metin yapıştır veya TXT yükle",
+      "speechHint": "Kantonca dinle ve indir",
+      "recent": "Son düzenlenenler",
+      "draft": "Taslak",
+      "unchecked": "Kayıt kontrol edilmedi",
+      "incomplete": "Kayıt kontrolü tamamlanmadı",
+      "flagged": "Kayıt sorunları · {{count}}",
+      "clear": "Kayıtta sorun bulunamadı",
       "title": "Ses Stüdyosu",
       "subtitle": "Kayıtlardan ve metinden ses projeleri oluşturun.",
       "new": "Yeni proje",

@@ -495,6 +495,16 @@
   "studio": {
     "nav": "오디오 스튜디오",
     "library": {
+      "importHint": "대화, 쉼, 신호음 감지",
+      "script": "대본으로 시작",
+      "scriptHint": "텍스트 붙여넣기 또는 TXT 가져오기",
+      "speechHint": "광둥어로 듣고 다운로드",
+      "recent": "최근 편집한 프로젝트",
+      "draft": "초안",
+      "unchecked": "오디오 미검토",
+      "incomplete": "오디오 검토 미완료",
+      "flagged": "오디오 문제 · {{count}}",
+      "clear": "오디오 문제 없음",
       "title": "오디오 스튜디오",
       "subtitle": "녹음과 텍스트로 오디오 프로젝트를 만듭니다.",
       "new": "새 프로젝트",
