@@ -122,6 +122,30 @@ describe('revision-bound source replacements', () => {
     expect(speak).toHaveBeenCalledTimes(1);
     expect(await readFile(path.join(owner.workspace, 'source.mp3'), 'utf8')).toBe('10:original');
   });
+  it('limits mix decisions to the workspace and original revision and leaves audio and project intact', async () => {
+    await manager.close();
+    const finding = { start: 2, end: 3, kind: 'noise', detail: 'Click', suggestion: 'Check splice' };
+    manager = new AudioManager(root, {
+      trackMedia: media,
+      media: { probe: media.probe, chunk: vi.fn() },
+      infer: async () => JSON.stringify({ findings: [finding] }),
+      catalog: { resolve: async (id) => ({ id, name: id, audioInput: true, parameters: [], reasoning: [] }) },
+    });
+    const original = await readProjectState(owner.workspace, projectPath);
+    const task = await wait((await manager.startUserTrack(owner, { project_path: projectPath })).id);
+    expect(task.findings).toEqual([{ ...finding, segmentId: 'clip' }]);
+    await expect(
+      manager.decideFinding({ ...owner, userId: 'other' }, projectPath, task.id, 0, 'confirmed')
+    ).rejects.toThrow('AUDIO_TASK_NOT_FOUND');
+    await manager.decideFinding(owner, projectPath, task.id, 0, 'dismissed');
+    expect((await wait(task.id)).findings?.[0].decision).toBe('dismissed');
+    expect((await readProjectState(owner.workspace, projectPath)).revision).toBe(original.revision);
+    await saveProject(owner.workspace, projectPath, { ...original.project!, title: 'updated' }, original.revision);
+    await expect(manager.decideFinding(owner, projectPath, task.id, 0, 'confirmed')).rejects.toThrow(
+      'AUDIO_PROJECT_CONFLICT'
+    );
+    expect(await readFile(path.join(owner.workspace, 'source.mp3'), 'utf8')).toBe('10:original');
+  });
   it('rejects invalid ranges and prevents two simultaneous saves from overwriting one revision', async () => {
     const original = await readProjectState(owner.workspace, projectPath);
     expect(() => replaceRange(original.project!, { ...input(original.revision), start: 8, end: 4 })).toThrow(

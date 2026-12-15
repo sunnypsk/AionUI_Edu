@@ -10,8 +10,10 @@ import styles from '@/renderer/pages/listening/ListeningPage.module.css';
 export function SearchBar({
   project,
   onFound,
+  onQuery,
 }: {
   project: ListeningProject;
+  onQuery?: (value: string) => void;
   onFound: (sectionId: string, segmentId: string) => void;
 }): React.ReactElement {
   const { t } = useTranslation();
@@ -37,6 +39,7 @@ export function SearchBar({
         value={query}
         onChange={(value) => {
           setQuery(value);
+          onQuery?.(value.trim());
           setIndex(-1);
         }}
         onSearch={() => go(1)}

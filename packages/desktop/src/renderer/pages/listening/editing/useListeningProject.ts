@@ -27,6 +27,8 @@ export type ListeningEditorModel = {
   render: (onlySections?: string[]) => Promise<void>;
   cancel: (taskId: string) => Promise<void>;
   acceptQa: (segmentId: string, accepted: boolean) => Promise<void>;
+  locate: (clipId: string, phrase: string) => Promise<string | undefined>;
+  decide: (taskId: string, index: number, decision: 'confirmed' | 'dismissed' | 'reset') => Promise<void>;
   /** Save pending edits, then synthesize a before/after preview; resolves to the preview task id. */
   previewReplacement: (request: ReplacementRequest) => Promise<string | undefined>;
   /** Splice a completed preview into the saved project. */
@@ -247,6 +249,11 @@ export function useListeningProject(
     },
     acceptQa: async (segmentId, accepted) => {
       if (target) await run(() => listeningApi.acceptQa(target, segmentId, accepted), false);
+    },
+    locate: (clipId, phrase) =>
+      startTask((current, revision) => listeningApi.locate(current, revision, clipId, phrase)),
+    decide: async (taskId, index, decision) => {
+      if (target && !dirtyRef.current) await run(() => listeningApi.decide(target, taskId, index, decision), false);
     },
     previewReplacement: (request) =>
       startTask((current, revision) => listeningApi.previewReplacement(current, revision, request)),

@@ -50,6 +50,15 @@ export type AudioUsage = {
   costUsd?: number;
   generationId?: string;
 };
+export type AudioFinding = {
+  start: number;
+  end: number;
+  segmentId?: string;
+  kind: 'omission' | 'wording' | 'cantonese' | 'english' | 'pace' | 'pause' | 'noise' | 'splice' | 'speaker';
+  detail: string;
+  suggestion: string;
+  decision?: 'confirmed' | 'dismissed';
+};
 /** Task as shown to agents and teachers: usage and cost stay host-side. */
 export type AudioTaskView = Omit<AudioTask, 'usage' | 'costUsd'>;
 export type AudioTask = {
@@ -63,6 +72,7 @@ export type AudioTask = {
     | 'export'
     | 'segments'
     | 'import'
+    | 'locate'
     | 'transcript';
   status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled' | 'interrupted';
   createdAt: number;
@@ -79,6 +89,8 @@ export type AudioTask = {
   projectRevision?: string;
   issues?: AudioIssue[];
   preview?: AudioReplacementPreview;
+  matches?: { start: number; end: number }[];
+  findings?: AudioFinding[];
   /** Section ids when a track task rendered only part of the project as a preview. */
   previewSections?: string[];
   /** Workspace-relative recording an `import` task splits into studio blocks. */
@@ -95,7 +107,7 @@ export type AudioTask = {
   files: { path: string; format: string }[];
   usage: AudioUsage[];
   costUsd?: number;
-  /** Listening track segments whose re-transcription differs from the script. */
+  /** Count of script mismatches and mix findings when verification completed. */
   qaIssues?: number;
   warnings: string[];
   error?: string;

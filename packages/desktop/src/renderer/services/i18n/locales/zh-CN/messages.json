@@ -253,6 +253,15 @@
       "loudnessNote": "试听音量可能与最终 MP3 不同。",
       "sourceError": "部分音频无法加载，该部分将以静音代替。"
     },
+    "review": {
+      "hint": "在上方搜索字句，再让 Codex 重听。替换前请试听并核对建议范围。",
+      "locate": "重听并定位“{{phrase}}”",
+      "title": "整段录音检查",
+      "confirm": "确认问题",
+      "dismiss": "忽略",
+      "confirmed": "已确认",
+      "dismissed": "已忽略"
+    },
     "qa": {
       "accept": "读音正确",
       "accepted": "已确认",

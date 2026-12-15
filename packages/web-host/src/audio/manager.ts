@@ -3,6 +3,9 @@ import { constants, createWriteStream } from 'node:fs';
 import { copyFile, mkdir, open, realpath, rm, writeFile } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
+import { locatePhrase } from './track/editing/review.js';
+import { transcribeChunk } from './providers/codex/queue.js';
+import type { Inference } from './providers/codex/client.js';
 import { AudioStore } from './store.js';
 import { AudioCatalog } from './providers/catalog.js';
 import {
@@ -57,6 +60,7 @@ import {
 } from './types.js';
 
 type Services = {
+  infer?: Inference;
   catalog: Pick<AudioCatalog, 'resolve'>;
   media: MediaServices;
   transcribe: (options: TranscriptionOptions) => Promise<TranscriptionResult>;
@@ -75,6 +79,7 @@ type Snapshot = {
 type EditorInput = {
   project_path: string;
   revision: string;
+  locate?: { clipId: string; phrase: string };
   replacement?: AudioReplacementInput;
   segmentIds?: string[];
 };
@@ -112,6 +117,7 @@ export class AudioManager {
     const transcriber = new MultimodalTranscriber();
     this.services = {
       catalog,
+      infer: services?.transcribe ? undefined : transcribeChunk,
       media,
       transcribe: (options) => transcriber.transcribe(options),
       speak: synthesize,
@@ -255,7 +261,9 @@ export class AudioManager {
     const tasks = this.tasks
       .filter(
         (task) =>
-          ['track', 'replacement', 'export', 'analysis', 'segments', 'import', 'transcript'].includes(task.kind) &&
+          ['track', 'replacement', 'export', 'analysis', 'segments', 'import', 'transcript', 'locate'].includes(
+            task.kind
+          ) &&
           task.projectPath === projectPath &&
           task.owner.userId === owner.userId &&
           task.owner.workspace === owner.workspace
@@ -274,7 +282,7 @@ export class AudioManager {
   async cancelTrack(owner: AudioOwner, id: string): Promise<AudioTask> {
     await this.ready;
     const task = this.findInWorkspace(owner, id);
-    if (!['track', 'replacement', 'export', 'segments', 'import', 'transcript'].includes(task.kind))
+    if (!['track', 'replacement', 'export', 'segments', 'import', 'transcript', 'locate'].includes(task.kind))
       throw new Error('AUDIO_TASK_NOT_FOUND');
     await this.stop(task, 'cancelled');
     return publicTask(task);
@@ -282,7 +290,7 @@ export class AudioManager {
   /** Start an editor-owned preview/export with the same cancellation and publication rules as renders. */
   async startEditorTask(
     owner: AudioOwner,
-    kind: 'replacement' | 'export' | 'segments' | 'transcript',
+    kind: 'replacement' | 'export' | 'segments' | 'transcript' | 'locate',
     input: EditorInput
   ): Promise<AudioTask> {
     await this.ready;
@@ -293,6 +301,16 @@ export class AudioManager {
     if (kind === 'replacement') replacementClip(state.project, input.replacement!);
     const snapshot: Snapshot = { project: state.project };
     const warnings: string[] = [];
+    if (kind === 'locate') {
+      if (
+        !input.locate ||
+        !state.project.sections.some((s) =>
+          s.segments.some((seg) => seg.type === 'clip' && seg.id === input.locate?.clipId)
+        )
+      )
+        throw new Error('AUDIO_REPLACEMENT_INVALID');
+      snapshot.model = await this.services.catalog.resolve(DEFAULT_TRANSCRIPTION_MODEL);
+    }
     if (kind === 'segments') {
       const segments = state.project.sections.flatMap((section) => section.segments);
       const invalid = (input.segmentIds ?? []).filter(
@@ -327,7 +345,7 @@ export class AudioManager {
         summary: state.project.title,
         ...(input.replacement ? { replacementInput: input.replacement } : {}),
         ...(kind === 'segments' || kind === 'transcript' ? { segmentIds: input.segmentIds } : {}),
-        ...(kind === 'transcript' ? { model: snapshot.model?.id } : {}),
+        ...(kind === 'transcript' || kind === 'locate' ? { model: snapshot.model?.id } : {}),
         completedChunks: 0,
         totalChunks: 0,
         files: [],
@@ -404,6 +422,30 @@ export class AudioManager {
       });
     return publicTask(task);
   }
+  /** Record the teacher's decision only on the reviewed mix and revision. */
+  async decideFinding(
+    owner: AudioOwner,
+    projectPath: string,
+    taskId: string,
+    index: number,
+    decision: 'confirmed' | 'dismissed' | undefined
+  ): Promise<void> {
+    await this.ready;
+    const task = this.findInWorkspace(owner, taskId);
+    const finding = task.findings?.[index];
+    if (
+      task.kind !== 'track' ||
+      task.status !== 'completed' ||
+      task.previewSections?.length ||
+      task.projectPath !== projectPath ||
+      !finding
+    )
+      throw new Error('AUDIO_TASK_NOT_FOUND');
+    const state = await readProjectState(owner.workspace, projectPath);
+    if (task.projectRevision !== state.revision) throw new Error('AUDIO_PROJECT_CONFLICT');
+    finding.decision = decision;
+    await this.persist(task);
+  }
   /** A preview id is owner-bound, completed, and tied to exactly one project revision. */
   async applyReplacement(owner: AudioOwner, projectPath: string, revision: string, previewId: string): Promise<void> {
     await this.ready;
@@ -442,6 +484,10 @@ export class AudioManager {
     return {
       media: this.services.trackMedia,
       speak: this.services.speak,
+      listener:
+        snapshot.model && this.services.infer
+          ? { infer: this.services.infer, cut: this.services.media.chunk }
+          : undefined,
       transcribe: snapshot.model
         ? (file: string, workDirectory: string, abort: AbortSignal) =>
             this.transcribeFile(task, snapshot, file, workDirectory, abort, {
@@ -588,7 +634,22 @@ export class AudioManager {
       await mkdir(directory, { mode: 0o700 });
       let outputs: string[];
       let format: string;
-      if (task.kind === 'replacement') {
+      if (task.kind === 'locate') {
+        const { clipId, phrase } = (input as EditorInput).locate!;
+        const clip = snapshot.project!.sections.flatMap((s) => s.segments).find((s) => s.id === clipId);
+        if (clip?.type !== 'clip' || !this.services.infer) throw new Error('AUDIO_UNAVAILABLE');
+        const file = await workspaceFile(task.owner.workspace, clip.path);
+        const duration = await this.services.media.probe(file, signal);
+        if (clip.end > duration + 0.1) throw new Error('AUDIO_REPLACEMENT_INVALID');
+        task.matches = await locatePhrase(
+          { file, directory, signal, listener: { infer: this.services.infer, cut: this.services.media.chunk } },
+          clip.start,
+          clip.end,
+          phrase
+        );
+        outputs = [];
+        format = 'json';
+      } else if (task.kind === 'replacement') {
         format = 'mp3';
         const result = await previewReplacement(
           {
@@ -652,6 +713,14 @@ export class AudioManager {
             probe: this.services.media.probe,
             silences: this.services.silences,
             cut: this.services.media.chunk,
+            paper:
+              snapshot.model && this.services.infer
+                ? {
+                    infer: this.services.infer,
+                    language: p.language,
+                    hints: p.instructions,
+                  }
+                : undefined,
             transcribe: snapshot.model
               ? (file, workDirectory, abort) =>
                   this.transcribeFile(task, snapshot, file, workDirectory, abort, {
@@ -686,6 +755,13 @@ export class AudioManager {
             probe: this.services.media.probe,
             silences: this.services.silences,
             cut: this.services.media.chunk,
+            paper:
+              snapshot.model && this.services.infer
+                ? {
+                    infer: this.services.infer,
+                    language: p.language,
+                  }
+                : undefined,
             transcribe: snapshot.model
               ? (file, workDirectory, abort) =>
                   this.transcribeSegments(task, snapshot, file, workDirectory, abort, {
@@ -804,6 +880,7 @@ export class AudioManager {
         });
         outputs = result.files;
         task.durationSeconds = result.durationSeconds;
+        task.findings = result.findings;
         if (snapshot.model && !result.warnings.includes('AUDIO_QA_INCOMPLETE')) task.qaIssues = result.qaIssues;
         task.warnings.push(...result.warnings);
       } else if (task.kind === 'transcription') {

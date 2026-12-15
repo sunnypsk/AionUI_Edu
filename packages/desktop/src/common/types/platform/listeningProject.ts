@@ -33,6 +33,18 @@ const transcriptSchema = z
     cues: z.array(cueSchema).max(500).optional(),
   })
   .strict();
+export const passageInfoSchema = z
+  .object({
+    kind: z.enum(['narrator', 'dialogue', 'question', 'instruction', 'chime', 'music', 'answerPause', 'other']),
+    speaker: z.string().max(40),
+    question: z.string().max(80),
+    repeated: z.boolean(),
+    uncertain: z.boolean(),
+    label: z.string().max(100),
+  })
+  .strict();
+export type PassageInfo = z.infer<typeof passageInfoSchema>;
+
 const segmentSchema = z.discriminatedUnion('type', [
   z
     .object({
@@ -61,6 +73,7 @@ const segmentSchema = z.discriminatedUnion('type', [
       start: z.number().min(0),
       end: z.number().positive(),
       note: z.string().max(200).optional(),
+      analysis: passageInfoSchema.optional(),
       transcript: transcriptSchema.optional(),
       warnings: z.array(z.string().max(100)).max(100).optional(),
     })

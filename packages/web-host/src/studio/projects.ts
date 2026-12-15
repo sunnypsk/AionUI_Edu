@@ -4,6 +4,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import {
   listeningProjectSchema,
+  passageInfoSchema,
   type ListeningProject,
 } from '../../../desktop/src/common/types/platform/listeningProject.ts';
 import type {
@@ -36,6 +37,8 @@ export const blocksSchema = z
           .object({
             start: z.number().min(0),
             end: z.number().positive(),
+            analysis: passageInfoSchema.optional(),
+            note: z.string().max(200).optional(),
             text: z.string().max(50000).optional(),
             cues: z
               .array(

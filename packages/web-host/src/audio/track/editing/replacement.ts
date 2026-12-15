@@ -43,6 +43,7 @@ export function replaceRange(project: ListeningProject, input: AudioReplacementI
         path: clip.path,
         start,
         end,
+        ...(clip.analysis ? { analysis: clip.analysis } : {}),
         ...(clip.note ? { note: clip.note } : {}),
         ...(clip.warnings ? { warnings: clip.warnings } : {}),
       });

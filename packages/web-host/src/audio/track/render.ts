@@ -1,3 +1,5 @@
+import type { AudioFinding } from '../../../../desktop/src/common/types/platform/audioTools.ts';
+import { reviewMix, type Listener } from './editing/review.js';
 import { randomUUID } from 'node:crypto';
 import { copyFile, mkdir, readFile, realpath, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -27,6 +29,7 @@ import { QA_THRESHOLD, qaRecordSchema, speechSimilarity } from './verify.js';
 
 export const SEGMENT_CACHE = 'listening/.segments';
 export type TrackServices = {
+  listener?: Listener;
   media: TrackMedia;
   speak: (options: SpeechOptions) => Promise<{ segments: AudioSegment[] }>;
   /** Re-transcribe one synthesized file; absent when Codex audio is unavailable. */
@@ -41,7 +44,13 @@ export type TrackOptions = {
   services: TrackServices;
   progress: (completed: number, total: number) => Promise<void>;
 };
-export type TrackResult = { files: string[]; durationSeconds: number; qaIssues: number; warnings: string[] };
+export type TrackResult = {
+  findings?: AudioFinding[];
+  files: string[];
+  durationSeconds: number;
+  qaIssues: number;
+  warnings: string[];
+};
 
 const boundariesSchema = z
   .array(z.object({ text: z.string(), startSecond: z.number().finite(), endSecond: z.number().finite() }))
@@ -278,8 +287,6 @@ export async function renderTrack(options: TrackOptions): Promise<TrackResult> {
   const track = path.join(directory, 'track.mp3');
   await media.assemble(order, track, signal);
   const durationSeconds = await media.probe(track, signal);
-  await tick();
-
   const files = [track];
   const write = async (name: string, content: string): Promise<void> => {
     const file = path.join(directory, name);
@@ -290,6 +297,7 @@ export async function renderTrack(options: TrackOptions): Promise<TrackResult> {
   await write('timeline.json', JSON.stringify({ durationSeconds, entries }, null, 2) + '\n');
   await write('script.txt', formatScript(project, options.onlySections));
   let qaIssues = 0;
+  let findings: AudioFinding[] | undefined;
   if (verifying) {
     const issues: ListeningQaIssue[] = [];
     const checked = new Set<string>();
@@ -306,7 +314,20 @@ export async function renderTrack(options: TrackOptions): Promise<TrackResult> {
     qaIssues = issues.length;
     await write('qa.json', JSON.stringify(issues, null, 2) + '\n');
   }
-  return { files, durationSeconds, qaIssues, warnings: [...warnings] };
+  if (verifying && services.listener && !options.onlySections?.length) {
+    const review = await reviewMix(
+      { file: track, directory, signal, listener: services.listener },
+      project,
+      entries,
+      durationSeconds
+    );
+    findings = review.findings;
+    if (review.incomplete) warnings.add('AUDIO_QA_INCOMPLETE');
+    qaIssues += findings.length;
+    await write('review.json', JSON.stringify(review, null, 2) + '\n');
+  }
+  await tick();
+  return { files, durationSeconds, qaIssues, findings, warnings: [...warnings] };
 }
 
 /** Synthesize and QA-check only the given speech lines into the shared cache, without assembling a track. */

@@ -36,6 +36,15 @@ export const listeningApi = {
     httpRequest('POST', `${ROOT}/cancel`, { ...target, task_id: taskId }, { sensitive: true }),
   acceptQa: (target: ListeningTarget, segmentId: string, accepted: boolean): Promise<ListeningState> =>
     httpRequest('POST', `${ROOT}/qa`, { ...target, segment_id: segmentId, accepted }, { sensitive: true }),
+  locate: (target: ListeningTarget, revision: string, clipId: string, phrase: string): Promise<ListeningTaskStart> =>
+    httpRequest('POST', `${ROOT}/replacements/locate`, { ...target, revision, clipId, phrase }, SENSITIVE),
+  decide: (
+    target: ListeningTarget,
+    taskId: string,
+    index: number,
+    decision: 'confirmed' | 'dismissed' | 'reset'
+  ): Promise<ListeningState> =>
+    httpRequest('POST', `${ROOT}/qa/decision`, { ...target, taskId, index, decision }, SENSITIVE),
   previewReplacement: (
     target: ListeningTarget,
     revision: string,

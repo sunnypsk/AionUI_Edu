@@ -3,12 +3,16 @@ import {
   listeningProjectSchema,
   type ListeningProject,
   type ListeningSection,
+  type PassageInfo,
   type ListeningSegment,
 } from '../../../../desktop/src/common/types/platform/listeningProject.ts';
 
 export const MAX_REGIONS = 200;
 export type Interval = { start: number; end: number };
 export type Region = Interval & {
+  info?: PassageInfo;
+  original?: boolean;
+  note?: string;
   text?: string;
   /** Timed transcript pieces in source seconds, when the transcriber reported timings. */
   cues?: { text: string; startSecond: number; endSecond: number }[];
@@ -132,8 +136,19 @@ export function buildProject(regions: Region[], options: StructureOptions): List
     const sections: ListeningSection[] = [];
     let cursor = 0;
     regions.forEach((region, index) => {
-      if (!sections.length || region.start - (regions[index - 1]?.end ?? 0) >= options.sectionGap)
-        sections.push({ id: `part-${sections.length + 1}`, plays: 1, gapBetweenPlays: 0, gapAfter: 0, segments: [] });
+      if (
+        !sections.length ||
+        (region.info?.question && region.info.question !== regions[index - 1]?.info?.question) ||
+        region.start - (regions[index - 1]?.end ?? 0) >= options.sectionGap
+      )
+        sections.push({
+          ...(region.info?.question ? { label: region.info.question } : {}),
+          id: `part-${sections.length + 1}`,
+          plays: 1,
+          gapBetweenPlays: 0,
+          gapAfter: 0,
+          segments: [],
+        });
       const section = sections[sections.length - 1];
       const end = index === regions.length - 1 ? options.duration : region.end;
       section.segments.push({
@@ -142,7 +157,18 @@ export function buildProject(regions: Region[], options: StructureOptions): List
         path: options.audioPath,
         start: cursor,
         end,
-        ...(region.text?.trim() ? { transcript: { text: region.text.trim(), source: 'auto', verified: false } } : {}),
+        ...(region.info ? { analysis: region.info } : {}),
+        ...(region.note ? { note: region.note } : {}),
+        ...(region.text?.trim()
+          ? {
+              transcript: {
+                text: region.text.trim(),
+                source: 'auto',
+                verified: false,
+                ...(region.cues?.length ? { cues: region.cues } : {}),
+              },
+            }
+          : {}),
         ...(region.warnings?.length ? { warnings: region.warnings } : {}),
       });
       cursor = end;
@@ -151,7 +177,14 @@ export function buildProject(regions: Region[], options: StructureOptions): List
   }
   const prepared: PreparedRegion[] = regions.map((region) => ({
     ...region,
-    speech: options.mode === 'speech' && !region.warnings?.length ? splitText(region.text ?? '') : [],
+    speech:
+      options.mode === 'speech' &&
+      !region.warnings?.length &&
+      !region.original &&
+      !region.info?.uncertain &&
+      (!region.info || ['narrator', 'dialogue', 'question', 'instruction'].includes(region.info.kind))
+        ? splitText(region.text ?? '')
+        : [],
   }));
   // Reserve room for all pauses. Oversized transcripts remain intact in the report and original audio.
   let count = prepared.reduce((sum, region) => sum + Math.max(1, region.speech.length), 0);
@@ -177,7 +210,11 @@ export function buildProject(regions: Region[], options: StructureOptions): List
   const groups: Group[] = [];
   prepared.forEach((region, index) => {
     const originalGap = index ? regions[index].start - regions[index - 1].end : Infinity;
-    if (originalGap >= options.sectionGap || !groups.length) {
+    if (
+      originalGap >= options.sectionGap ||
+      !groups.length ||
+      (region.info?.question && region.info.question !== regions[index - 1]?.info?.question)
+    ) {
       if (groups.length) groups[groups.length - 1].gapAfter = round(region.start - prepared[index - 1].end);
       groups.push({ regions: [region], plays: 1, gapBetweenPlays: 0, gapAfter: 0 });
     } else groups[groups.length - 1].regions.push(region);
@@ -191,6 +228,9 @@ export function buildProject(regions: Region[], options: StructureOptions): List
       previous.plays < 5 &&
       text.length >= 20 &&
       text === transcript(previous) &&
+      previous.regions[0].info?.question === group.regions[0].info?.question &&
+      previous.regions.map((region) => region.info?.speaker ?? '').join('\n') ===
+        group.regions.map((region) => region.info?.speaker ?? '').join('\n') &&
       previous.gapAfter <= 600 &&
       (previous.plays === 1 || Math.abs(previous.gapBetweenPlays - previous.gapAfter) < 0.1)
     ) {
@@ -212,7 +252,12 @@ export function buildProject(regions: Region[], options: StructureOptions): List
       if (position) segments.push(...pauses(region.start - group.regions[position - 1].end, `${id}-p${position}`));
       if (region.speech.length) {
         region.speech.forEach((text, part) =>
-          segments.push({ id: `${id}-s${position + 1}-${part + 1}`, type: 'speech', text })
+          segments.push({
+            id: `${id}-s${position + 1}-${part + 1}`,
+            type: 'speech',
+            text,
+            ...(region.info?.speaker.trim() ? { speaker: region.info.speaker.trim() } : {}),
+          })
         );
       } else {
         segments.push({
@@ -221,13 +266,25 @@ export function buildProject(regions: Region[], options: StructureOptions): List
           path: options.audioPath,
           start: region.start,
           end: region.end,
-          ...(region.text?.trim() ? { transcript: { text: region.text.trim(), source: 'auto', verified: false } } : {}),
+          ...(region.info ? { analysis: region.info } : {}),
+          ...(region.note ? { note: region.note } : {}),
+          ...(region.text?.trim()
+            ? {
+                transcript: {
+                  text: region.text.trim(),
+                  source: 'auto',
+                  verified: false,
+                  ...(region.cues?.length ? { cues: region.cues } : {}),
+                },
+              }
+            : {}),
           ...(region.warnings?.length ? { warnings: region.warnings } : {}),
         });
       }
     });
     sections.push({
       id,
+      ...(group.regions[0]?.info?.question ? { label: group.regions[0].info.question } : {}),
       plays: group.plays,
       gapBetweenPlays: group.gapBetweenPlays,
       gapAfter: group.gapAfter <= 600 ? group.gapAfter : 0,

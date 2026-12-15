@@ -253,6 +253,15 @@
       "loudnessNote": "Preview loudness may differ from the final MP3.",
       "sourceError": "Some audio could not be loaded; that part plays as silence."
     },
+    "review": {
+      "hint": "Search for words above, then listen again. Check the suggested range before replacing it.",
+      "locate": "Locate “{{phrase}}”",
+      "title": "Full recording review",
+      "confirm": "Confirm issue",
+      "dismiss": "Dismiss",
+      "confirmed": "Confirmed",
+      "dismissed": "Dismissed"
+    },
     "qa": {
       "accept": "Sounds right",
       "accepted": "Checked",

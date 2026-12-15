@@ -70,6 +70,7 @@ export function RenderPanel({
   const track = trackFile(finished);
   const trackUrl = track ? fileUrl(track) : undefined;
   const outdated = !!finished && !finished.previewSections?.length && finished !== current;
+  const pending = finished?.findings?.filter((f) => f.decision !== 'dismissed').length ?? 0;
   const qaSkipped = finished?.warnings.includes('AUDIO_QA_SKIPPED');
   // Incomplete QA never reads as passed, even when older tasks report `qaIssues: 0`.
   const qaIncomplete = finished?.warnings.includes('AUDIO_QA_INCOMPLETE');
@@ -128,6 +129,10 @@ export function RenderPanel({
             ) : qaSkipped || finished.qaIssues === undefined ? (
               <span className={styles.qaMuted}>
                 {t(qaSkipped ? 'messages.listening.qa.skipped' : 'messages.listening.qa.notChecked')}
+              </span>
+            ) : pending ? (
+              <span className={styles.qaWarning}>
+                {t('messages.listening.review.title')} · {pending}
               </span>
             ) : (
               <span className={openIssues ? styles.qaWarning : styles.qaClean}>

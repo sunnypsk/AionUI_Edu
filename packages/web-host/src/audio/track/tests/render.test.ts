@@ -47,7 +47,12 @@ describe('listening track rendering', () => {
   });
   const render = async (
     sections: unknown[],
-    extra: { lexicon?: unknown[]; onlySections?: string[]; transcribe?: TrackServices['transcribe'] } = {}
+    extra: {
+      listener?: TrackServices['listener'];
+      lexicon?: unknown[];
+      onlySections?: string[];
+      transcribe?: TrackServices['transcribe'];
+    } = {}
   ) => {
     const directory = path.join(root, `work-${run++}`);
     await mkdir(directory);
@@ -58,7 +63,7 @@ describe('listening track rendering', () => {
       workspace,
       directory,
       signal: new AbortController().signal,
-      services: { media: fakeMedia(), speak, transcribe: extra.transcribe },
+      services: { media: fakeMedia(), speak, transcribe: extra.transcribe, listener: extra.listener },
       progress,
     });
     const read = (name: string) => readFile(path.join(directory, name), 'utf8');
@@ -77,6 +82,30 @@ describe('listening track rendering', () => {
     { id: 'end', segments: [{ id: 'c', type: 'chime', preset: 'end' }] },
   ];
 
+  it('checks the assembled audio, maps findings to the timeline and keeps the mix unchanged', async () => {
+    const finding = { start: 0.2, end: 0.8, kind: 'splice', detail: 'Click', suggestion: 'Trim near silence' };
+    const cut = vi.fn(async () => {});
+    const infer = vi.fn(async () => JSON.stringify({ findings: [finding] }));
+    const { result, read } = await render(dialogue, { transcribe: async () => '', listener: { infer, cut } });
+    expect(cut).toHaveBeenCalledWith(
+      expect.stringContaining('track.mp3'),
+      expect.any(String),
+      0,
+      result.durationSeconds,
+      expect.anything()
+    );
+    expect(result.findings).toEqual([{ ...finding, segmentId: 'a' }]);
+    expect(JSON.parse(await read('review.json'))).toEqual({ findings: result.findings, incomplete: false });
+    expect(await read('track.mp3')).toMatch(/^track:/);
+  });
+  it('keeps the MP3 on invalid mix results and skips the review when verification is disabled', async () => {
+    const listener = { infer: vi.fn(async () => '{}'), cut: vi.fn(async () => {}) };
+    const { result, read } = await render(dialogue, { transcribe: async () => 'speech', listener });
+    expect(result.warnings).toContain('AUDIO_QA_INCOMPLETE');
+    expect(await read('track.mp3')).toMatch(/^track:/);
+    await render(dialogue, { listener });
+    expect(listener.infer).toHaveBeenCalledTimes(1);
+  });
   it('assembles plays, gaps and speakers in order with offset subtitles in script wording', async () => {
     const synthesize = speak.getMockImplementation()!;
     let release!: () => void;

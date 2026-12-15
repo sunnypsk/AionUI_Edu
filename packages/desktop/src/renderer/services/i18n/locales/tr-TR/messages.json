@@ -253,6 +253,15 @@
       "loudnessNote": "Önizleme ses düzeyi son MP3 dosyasından farklı olabilir.",
       "sourceError": "Bazı sesler yüklenemedi; bu bölümler sessiz çalınacak."
     },
+    "review": {
+      "hint": "Yukarıda kelimeleri arayıp tekrar dinleyin. Değiştirmeden önce önerilen aralığı kontrol edin.",
+      "locate": "“{{phrase}}” konumunu bul",
+      "title": "Tüm kaydı inceleme",
+      "confirm": "Sorunu doğrula",
+      "dismiss": "Yoksay",
+      "confirmed": "Doğrulandı",
+      "dismissed": "Yoksayıldı"
+    },
     "qa": {
       "accept": "Doğru",
       "accepted": "Kontrol edildi",

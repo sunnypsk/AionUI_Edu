@@ -150,6 +150,12 @@ describe('audio settings authentication and CSRF', () => {
         },
         body: JSON.stringify(input),
       });
+    const locate = { ...target, clipId: 'clip', phrase: '2025' };
+    expect((await post('replacements/locate', 'wrong', locate)).status).toBe(403);
+    expect(await (await post('replacements/locate', 'token', locate)).json()).toEqual({
+      error: { code: 'AUDIO_PROJECT_CONFLICT' },
+    });
+    expect((await post('qa/decision', 'wrong', { ...target, index: 0, decision: 'confirmed' })).status).toBe(403);
     const preview = { ...target, clipId: 'clip', start: 1, end: 2, text: '二零二六年', voice: 'HiuMaan' };
     expect((await post('replacements/preview', 'wrong', preview)).status).toBe(403);
     expect(await (await post('replacements/preview', 'token', preview)).json()).toEqual({

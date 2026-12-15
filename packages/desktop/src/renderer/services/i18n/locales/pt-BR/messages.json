@@ -253,6 +253,15 @@
       "loudnessNote": "O volume da prévia pode diferir do MP3 final.",
       "sourceError": "Parte do áudio não pôde ser carregada; esse trecho será reproduzido em silêncio."
     },
+    "review": {
+      "hint": "Pesquise as palavras acima e ouça novamente. Confira o trecho sugerido antes de substituí-lo.",
+      "locate": "Localizar “{{phrase}}”",
+      "title": "Revisão da gravação completa",
+      "confirm": "Confirmar problema",
+      "dismiss": "Ignorar",
+      "confirmed": "Confirmado",
+      "dismissed": "Ignorado"
+    },
     "qa": {
       "accept": "Está certo",
       "accepted": "Conferido",

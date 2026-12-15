@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { SWRConfig } from 'swr';
+import { QaPanel } from '@/renderer/pages/listening/panels/QaPanel';
+import { ReplacementPanel } from '@/renderer/pages/listening/script/replacement/ReplacementPanel';
+import type { AudioTaskView } from '@/common/types/platform/audioTools';
 import ListeningPage from '@/renderer/pages/listening';
 import { listeningPagePath } from '@/renderer/pages/listening/route';
 
@@ -209,5 +212,86 @@ describe('editor layout and selection', () => {
     await show();
     fireEvent.click(screen.getByRole('button', { name: 'messages.listening.insert.chime' }));
     expect(order()[3]).toMatch(/^chime-/);
+  });
+});
+
+describe('teacher review of Codex suggestions', () => {
+  afterEach(cleanup);
+  const task: AudioTaskView = {
+    id: 'job',
+    kind: 'locate',
+    createdAt: 1,
+    updatedAt: 1,
+    projectRevision: 'r1',
+    completedChunks: 1,
+    totalChunks: 1,
+    warnings: [],
+    files: [],
+    status: 'completed',
+    matches: [{ start: 1, end: 2 }],
+  };
+  it('offers suggested ranges for preview without applying and discards stale results', async () => {
+    const onPreview = vi.fn(async () => undefined);
+    const onApply = vi.fn(async () => true);
+    const props = {
+      clip: { type: 'clip' as const, id: 'source', start: 0, end: 5, path: 'original.mp3' },
+      sourceUrl: '/original.mp3',
+      tasks: [task],
+      revision: 'r1',
+      dirty: false,
+      disabled: false,
+      defaultVoice: 'HiuMaan' as const,
+      fileUrl: () => undefined,
+      onApply,
+      onPreview,
+      onCancel: vi.fn(),
+      phrase: '2025',
+      onLocate: vi.fn(async () => task.id),
+    };
+    const view = render(<ReplacementPanel {...props} />);
+    fireEvent.click(screen.getByText('messages.listening.review.locate'));
+    expect(props.onLocate).toHaveBeenCalledWith('source', '2025');
+    fireEvent.click(await screen.findByText('0:01.0–0:02.0'));
+    fireEvent.change(screen.getByLabelText('messages.listening.replace.text'), { target: { value: '2026' } });
+    fireEvent.click(screen.getByText('messages.listening.replace.preview'));
+    await waitFor(() =>
+      expect(onPreview).toHaveBeenCalledWith({ clipId: 'source', text: '2026', voice: 'HiuMaan', start: 1, end: 2 })
+    );
+    expect(onApply).not.toHaveBeenCalled();
+    view.rerender(<ReplacementPanel {...props} revision='r2' />);
+    expect(screen.queryByText('0:01.0–0:02.0')).toBeNull();
+    expect(screen.getByText('messages.listening.replace.stale')).toBeTruthy();
+  });
+  it('links findings to the correct render and keeps their decisions independent of line QA', () => {
+    const onDecision = vi.fn(),
+      onAccept = vi.fn(),
+      onJump = vi.fn();
+    const current: AudioTaskView = {
+      ...task,
+      kind: 'track',
+      files: [{ format: 'mp3', path: 'audio/track.mp3' }],
+      findings: [{ kind: 'pace', detail: 'Fast', suggestion: 'Slow down', start: 2, end: 4, segmentId: 'line' }],
+    };
+    const props = {
+      state: { path: 'project', revision: 'r1', tasks: [current], segments: {}, qaThreshold: 0.9 },
+      disabled: false,
+      onAccept,
+      onDecision,
+      onJump,
+      fileUrl: (path: string) => '/' + path,
+    };
+    const view = render(<QaPanel {...props} current={current} />);
+    expect(screen.getByText(/Fast/)).toBeTruthy();
+    fireEvent.click(screen.getByText('messages.listening.actions.jump'));
+    expect(onJump).toHaveBeenCalledWith('line');
+    fireEvent.click(screen.getByText('messages.listening.review.confirm'));
+    fireEvent.click(screen.getByText('messages.listening.review.dismiss'));
+    expect(onDecision.mock.calls).toEqual([
+      ['job', 0, 'confirmed'],
+      ['job', 0, 'dismissed'],
+    ]);
+    expect(onAccept).not.toHaveBeenCalled();
+    view.rerender(<QaPanel {...props} />);
+    expect(screen.queryByText(/Fast/)).toBeNull();
   });
 });

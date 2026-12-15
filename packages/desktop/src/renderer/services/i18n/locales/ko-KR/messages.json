@@ -253,6 +253,15 @@
       "loudnessNote": "미리 듣기 음량은 최종 MP3와 다를 수 있습니다.",
       "sourceError": "일부 오디오를 불러올 수 없어 해당 부분은 무음으로 재생됩니다."
     },
+    "review": {
+      "hint": "위에서 단어를 검색하고 다시 들어보세요. 교체 전에 제안된 구간을 확인하세요.",
+      "locate": "‘{{phrase}}’ 위치 찾기",
+      "title": "전체 녹음 검토",
+      "confirm": "문제 확인",
+      "dismiss": "무시",
+      "confirmed": "확인됨",
+      "dismissed": "무시됨"
+    },
     "qa": {
       "accept": "맞음",
       "accepted": "확인됨",

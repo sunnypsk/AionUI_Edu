@@ -181,6 +181,32 @@ export async function createAudioRuntime(options: {
       });
       return { ...current, tasks };
     };
+    if (route === '/replacements/locate' && req.method === 'POST') {
+      const { revision, clipId, phrase } = z
+        .object({
+          revision: z.string().max(64),
+          clipId: z.string().min(1).max(64),
+          phrase: z.string().trim().min(1).max(500),
+        })
+        .parse(input);
+      const task = await manager.startEditorTask(context, 'locate', {
+        project_path: target.path,
+        revision,
+        locate: { clipId, phrase },
+      });
+      return { taskId: task.id, state: await state() };
+    }
+    if (route === '/qa/decision' && req.method === 'POST') {
+      const { taskId, index, decision } = z
+        .object({
+          taskId: z.string().uuid(),
+          index: z.number().int().nonnegative(),
+          decision: z.enum(['confirmed', 'dismissed', 'reset']),
+        })
+        .parse(input);
+      await manager.decideFinding(context, target.path, taskId, index, decision === 'reset' ? undefined : decision);
+      return state();
+    }
     if (route === '/replacements/preview' && req.method === 'POST') {
       const value = z
         .object({

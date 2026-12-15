@@ -41,6 +41,7 @@ export function ClipRow(props: ClipRowProps): React.ReactElement {
   const warnings = clipWarnings(segment, state);
   const url = segment.path.trim() ? props.fileUrl(segment.path) : undefined;
   const invalid = !segment.path.trim() || segment.end <= segment.start;
+  const label = segment.analysis?.label ?? segment.note;
   const range = `${formatTimestamp(segment.start)}–${formatTimestamp(segment.end)}`;
 
   useEffect(() => {
@@ -71,6 +72,11 @@ export function ClipRow(props: ClipRowProps): React.ReactElement {
           {t('messages.listening.clip.source')}
         </Tag>
         <span className={invalid ? styles.clipRangeInvalid : styles.clipRange}>{range}</span>
+        {label && (
+          <Tag size='small' title={label} color={segment.analysis?.uncertain ? 'orange' : undefined}>
+            {label.slice(0, 40)}
+          </Tag>
+        )}
         <span className={styles.clipPreview} title={transcript?.text}>
           {transcript?.text || t('messages.listening.clip.noText')}
         </span>

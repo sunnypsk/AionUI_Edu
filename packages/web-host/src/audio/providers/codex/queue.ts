@@ -4,7 +4,7 @@ import { recognize, type Inference } from './client.js';
 export function limitInference(infer: Inference, limit = 2): Inference {
   let active = 0;
   const waiting = new Set<() => void>();
-  return async (file, prompt, signal) => {
+  return async (file, prompt, signal, schema) => {
     signal.throwIfAborted();
     if (active >= limit)
       await new Promise<void>((resolve, reject) => {
@@ -23,7 +23,7 @@ export function limitInference(infer: Inference, limit = 2): Inference {
     else active++;
     try {
       signal.throwIfAborted();
-      return await infer(file, prompt, signal);
+      return await infer(file, prompt, signal, schema);
     } finally {
       const next = waiting.values().next().value;
       if (next) next();

@@ -18,6 +18,8 @@ export function blockSegments(project: ListeningProject, media: StudioMediaBlock
     path: media.path,
     start: block.start,
     end: block.end,
+    ...(block.analysis ? { analysis: block.analysis } : {}),
+    ...(block.note ? { note: block.note } : {}),
     ...(block.text
       ? {
           transcript: {

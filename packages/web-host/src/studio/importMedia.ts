@@ -1,3 +1,4 @@
+import { analyzePaper } from '../audio/track/editing/paper.js';
 import { randomUUID } from 'node:crypto';
 import { mkdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -43,15 +44,20 @@ export async function importMedia(options: ImportOptions): Promise<ImportResult>
   );
   signal.throwIfAborted();
   const grouped = groupRegions(speechRegions(silences, duration, 0.3), options.blocks ?? DEFAULT_BLOCKS);
-  const regions: Region[] = grouped.length ? grouped : [{ start: 0, end: duration }];
+  let regions: Region[] = grouped.length ? grouped : [{ start: 0, end: duration }];
   const warnings = new Set<string>();
-  await options.progress(0, regions.length + 1);
-  const issues = services.transcribe ? await transcribeRegions(options, source, regions, warnings) : [];
-  if (!services.transcribe) warnings.add('AUDIO_ANALYSIS_NO_TRANSCRIPT');
+  const paper = services.paper ? await analyzePaper(options, source, duration, warnings) : undefined;
+  if (paper) regions = paper.regions;
+  else await options.progress(0, regions.length + 1);
+  const issues =
+    paper?.issues ?? (services.transcribe ? await transcribeRegions(options, source, regions, warnings) : []);
+  if (!services.transcribe && !paper) warnings.add('AUDIO_ANALYSIS_NO_TRANSCRIPT');
   signal.throwIfAborted();
   const blocks = regions.map((region, index) => ({
     start: index ? round((regions[index - 1].end + region.start) / 2) : 0,
     end: index === regions.length - 1 ? round(duration) : round((region.end + regions[index + 1].start) / 2),
+    ...(region.info ? { analysis: region.info } : {}),
+    ...(region.note ? { note: region.note } : {}),
     ...(region.text?.trim() ? { text: region.text.trim() } : {}),
     ...(region.text?.trim() && region.cues?.length ? { cues: region.cues.slice(0, 500) } : {}),
     ...(region.warnings?.length ? { warnings: region.warnings } : {}),
@@ -64,7 +70,8 @@ export async function importMedia(options: ImportOptions): Promise<ImportResult>
     warnings: [...warnings],
   });
   await writeSidecar(options.workspace, blocksPath(options.mediaPath), JSON.stringify(value, null, 2) + '\n');
-  await options.progress(regions.length + 1, regions.length + 1);
+  const total = paper?.total ?? regions.length + 1;
+  await options.progress(total, total);
   return { durationSeconds: value.durationSeconds, blocks: blocks.length, warnings: value.warnings, issues };
 }
 

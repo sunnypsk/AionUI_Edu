@@ -1,4 +1,5 @@
 /** Browser-safe contracts for standalone audio studio projects, shared by the web host and the renderer. */
+import type { PassageInfo } from './listeningProject.ts';
 import type { AudioSegment, AudioVoice } from './audioTools.ts';
 
 /** Longest text, in characters, accepted by the studio's quick text-to-speech. */
@@ -40,6 +41,8 @@ export type StudioMedia = {
 
 /** One editing block of a recording, in source seconds; `text` is the automatic transcript when available. */
 export type StudioMediaBlock = {
+  analysis?: PassageInfo;
+  note?: string;
   start: number;
   end: number;
   text?: string;

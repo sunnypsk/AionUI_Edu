@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listeningProjectSchema } from '../../../../../desktop/src/common/types/platform/listeningProject.ts';
 import { analyzeReference, type AnalysisOptions } from '../analyze.js';
 import { buildProject, MAX_REGIONS, speechRegions, splitText, type StructureOptions } from '../structure.js';
+import { locatePhrase } from '../editing/review.js';
 import { planTrack } from '../project.js';
 
 const structure: StructureOptions = {
@@ -153,6 +154,111 @@ describe('reference analysis bundle', () => {
         transcribe: async () => line,
       },
     };
+  });
+  it('uses speaker and question boundaries, with uncertain words and sounds kept as source clips', async () => {
+    const base = {
+      kind: 'question',
+      speaker: 'Reader',
+      question: 'Q1',
+      repeated: false,
+      uncertain: false,
+      label: 'Question 1',
+      text: 'Ready?',
+    };
+    const passages = [
+      { ...base, start: 0, end: 2 },
+      { ...base, start: 2, end: 3, kind: 'chime', text: '', label: 'Bell' },
+      {
+        ...base,
+        start: 3,
+        end: 6,
+        question: 'Q2',
+        kind: 'dialogue',
+        speaker: 'A',
+        uncertain: true,
+        repeated: true,
+        label: 'A (unclear)',
+      },
+    ];
+    options.services.paper = { language: 'en', infer: async () => JSON.stringify({ passages }) };
+    const result = await analyzeReference(options);
+    const draft = listeningProjectSchema.parse(JSON.parse(await readFile(result.files[0], 'utf8')));
+    expect(draft.sections.map((s) => s.label)).toEqual(['Q1', 'Q2', undefined]);
+    expect(draft.sections[0].segments).toMatchObject([
+      { type: 'speech', speaker: 'Reader' },
+      { type: 'clip', analysis: { label: 'Bell' } },
+    ]);
+    expect(draft.sections[1].segments[0]).toMatchObject({
+      type: 'clip',
+      analysis: { label: 'A (unclear)', uncertain: true },
+      transcript: { verified: false, cues: [{ startSecond: 3, endSecond: 6 }] },
+    });
+    expect(JSON.parse(await readFile(result.files[1], 'utf8')).regions[2].info).toMatchObject({
+      repeated: true,
+      uncertain: true,
+    });
+  });
+  it('keeps a failed window and offsets later absolute cues without overwriting the recording', async () => {
+    options.mode = 'clip';
+    options.services.probe = async () => 245;
+    const infer = vi
+      .fn()
+      .mockResolvedValueOnce('invalid')
+      .mockResolvedValueOnce(
+        JSON.stringify({
+          passages: [
+            {
+              start: 1,
+              end: 4,
+              kind: 'instruction',
+              text: 'Listen',
+              speaker: 'A',
+              label: 'Instructions',
+              question: '',
+              uncertain: false,
+              repeated: false,
+            },
+          ],
+        })
+      );
+    options.services.paper = { language: 'en', infer };
+    const result = await analyzeReference(options);
+    const draft = listeningProjectSchema.parse(JSON.parse(await readFile(result.files[0], 'utf8')));
+    expect(draft.sections.flatMap((s) => s.segments)).toMatchObject([
+      { type: 'clip', start: 0, end: 240, warnings: ['AUDIO_RESPONSE_INVALID'] },
+      { type: 'clip', start: 240, end: 245, transcript: { cues: [{ startSecond: 241, endSecond: 244 }] } },
+    ]);
+    expect(await readFile(result.files[2], 'utf8')).toBe('original');
+    expect(result.warnings).toContain('AUDIO_ANALYSIS_TRANSCRIPT_INCOMPLETE');
+  });
+  it('locates repeated words in source seconds and excludes uncertain or unrelated words', async () => {
+    const hit = { start: 1, end: 2, certain: true, heard: '2025' };
+    const infer = async () =>
+      JSON.stringify({
+        matches: [
+          hit,
+          { ...hit, start: 2, end: 3, certain: false },
+          { ...hit, start: 3, end: 4, heard: '2026' },
+          { ...hit, start: 4, end: 5 },
+          { ...hit, start: 5, end: 50 },
+        ],
+      });
+    expect(
+      await locatePhrase(
+        {
+          file: 'recording.wav',
+          directory: options.directory,
+          signal: options.signal,
+          listener: { infer, cut: options.services.cut },
+        },
+        10,
+        20,
+        '2025'
+      )
+    ).toEqual([
+      { start: 11, end: 12 },
+      { start: 14, end: 15 },
+    ]);
   });
   afterEach(async () => {
     await rm(root, { recursive: true, force: true });

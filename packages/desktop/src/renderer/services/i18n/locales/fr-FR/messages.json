@@ -253,6 +253,15 @@
       "loudnessNote": "Le volume de l’aperçu peut différer du MP3 final.",
       "sourceError": "Certains sons n’ont pas pu être chargés ; ces passages seront silencieux."
     },
+    "review": {
+      "hint": "Recherchez les mots en haut, puis réécoutez. Vérifiez la plage proposée avant le remplacement.",
+      "locate": "Localiser « {{phrase}} »",
+      "title": "Vérification de tout l’enregistrement",
+      "confirm": "Confirmer le problème",
+      "dismiss": "Ignorer",
+      "confirmed": "Confirmé",
+      "dismissed": "Ignoré"
+    },
     "qa": {
       "accept": "Correct",
       "accepted": "Vérifié",

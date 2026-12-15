@@ -16,6 +16,7 @@ export function ExportMenu(
     fileUrl: (path: string) => string | undefined;
     onRender: () => void;
     onJump: (id: string) => void;
+    onDecision?: (taskId: string, index: number, decision: 'confirmed' | 'dismissed' | 'reset') => void;
     onAcceptQa: (id: string, accepted: boolean) => void;
   }
 ): React.ReactElement {
@@ -49,6 +50,9 @@ export function ExportMenu(
             onJump={jump}
           />
           <QaPanel
+            current={props.current}
+            fileUrl={props.fileUrl}
+            onDecision={props.onDecision}
             state={props.state}
             disabled={props.disabled || props.dirty}
             onJump={jump}

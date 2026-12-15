@@ -132,6 +132,7 @@ export function ListeningEditor({
   const disabled = busy && model.saveState !== 'saving';
   const { selection, select, selectSegment } = useSelection(project);
   const [view, setView] = useState<ViewMode>('script');
+  const [phrase, setPhrase] = useState('');
   const [picking, setPicking] = useState(false);
   const zoom = useZoom();
   const player = usePlayer(project, state, target, source ? fileUrl : undefined);
@@ -324,6 +325,8 @@ export function ListeningEditor({
       unavailable: ttsUnavailable,
       defaultVoice: project?.defaults.voice ?? 'HiuMaan',
       fileUrl,
+      phrase,
+      onLocate: transcriptionUnavailable ? undefined : model.locate,
       onPreview: async (request: Parameters<typeof model.previewReplacement>[0]) => {
         let taskId: string | undefined;
         await guarded(async () => {
@@ -413,6 +416,7 @@ export function ListeningEditor({
                 if (section) selectSegment(section.id, id, false);
                 jump(id);
               }}
+              onDecision={model.decide}
               onAcceptQa={(id, accepted) => void model.acceptQa(id, accepted)}
               onBundle={async () => {
                 let id: string | undefined;
@@ -491,6 +495,7 @@ export function ListeningEditor({
                 ]}
               />
               <SearchBar
+                onQuery={setPhrase}
                 project={project}
                 onFound={(sectionId, segmentId) => {
                   reveal(sectionId, segmentId, false);

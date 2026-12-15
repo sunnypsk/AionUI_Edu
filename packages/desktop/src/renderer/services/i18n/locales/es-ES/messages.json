@@ -253,6 +253,15 @@
       "loudnessNote": "El volumen de la vista previa puede diferir del MP3 final.",
       "sourceError": "No se pudo cargar parte del audio; esa parte se reproducirá en silencio."
     },
+    "review": {
+      "hint": "Busca las palabras arriba y vuelve a escuchar. Comprueba el intervalo antes de sustituirlo.",
+      "locate": "Localizar «{{phrase}}»",
+      "title": "Revisión de la grabación completa",
+      "confirm": "Confirmar problema",
+      "dismiss": "Descartar",
+      "confirmed": "Confirmado",
+      "dismissed": "Descartado"
+    },
     "qa": {
       "accept": "Suena bien",
       "accepted": "Revisado",

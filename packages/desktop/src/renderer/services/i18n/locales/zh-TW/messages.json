@@ -253,6 +253,15 @@
       "loudnessNote": "試播音量可能與最終 MP3 不同。",
       "sourceError": "部分音訊無法載入，該部分會以靜音代替。"
     },
+    "review": {
+      "hint": "在上方搜尋字句，再讓 Codex 重聽。替換前請試聽並核對建議範圍。",
+      "locate": "重聽並定位「{{phrase}}」",
+      "title": "整段錄音檢查",
+      "confirm": "確認問題",
+      "dismiss": "略過",
+      "confirmed": "已確認",
+      "dismissed": "已略過"
+    },
     "qa": {
       "accept": "讀音正確",
       "accepted": "已確認",

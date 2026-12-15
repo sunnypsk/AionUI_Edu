@@ -22,6 +22,8 @@ export type ReplacementContext = {
   unavailable?: string;
   defaultVoice: AudioVoice;
   fileUrl: (path: string) => string | undefined;
+  phrase?: string;
+  onLocate?: (clipId: string, phrase: string) => Promise<string | undefined>;
   onPreview: (request: ReplacementRequest) => Promise<string | undefined>;
   onApply: (previewId: string) => Promise<boolean>;
   onCancel: (taskId: string) => void;
@@ -40,6 +42,21 @@ export function ReplacementPanel({
   ...context
 }: ReplacementContext & { clip: Clip; sourceUrl: string; initialMarks?: RangeMarks }): React.ReactElement {
   const { t } = useTranslation();
+  const [search, setSearch] = useState<{ id: string; phrase: string }>();
+  const [locating, setLocating] = useState(false);
+  const phrase = context.phrase?.trim();
+  const location = search && search.phrase === phrase ? context.tasks.find((item) => item.id === search.id) : undefined;
+  const finding = locating || (!!location && isActive(location));
+  const locate = async () => {
+    if (!phrase || !context.onLocate || finding) return;
+    setLocating(true);
+    try {
+      const id = await context.onLocate(clip.id, phrase);
+      if (id) setSearch({ id, phrase });
+    } finally {
+      setLocating(false);
+    }
+  };
   const [marks, setMarks] = useState<RangeMarks>(initialMarks ?? {});
   const [text, setText] = useState('');
   const [voice, setVoice] = useState<AudioVoice>(context.defaultVoice);
@@ -80,6 +97,44 @@ export function ReplacementPanel({
     <section className={styles.replacement} aria-label={t('messages.listening.replace.title')}>
       <div className={styles.replacementTitle}>{t('messages.listening.replace.title')}</div>
       <div className={styles.markHint}>{t('messages.listening.replace.disclosure')}</div>
+      {context.onLocate && (
+        <Space size={6} wrap>
+          <span className={styles.markHint}>{t('messages.listening.review.hint')}</span>
+          {phrase && phrase.length <= 500 && (
+            <>
+              <Button size='mini' loading={finding} disabled={locked || finding} onClick={() => void locate()}>
+                {t('messages.listening.review.locate', { phrase })}
+              </Button>
+              {location && isActive(location) && (
+                <Button size='mini' onClick={() => context.onCancel(location.id)}>
+                  {t('messages.listening.actions.stop')}
+                </Button>
+              )}
+              {location?.status === 'failed' && <span role='alert'>{t(errorKey(location.error))}</span>}
+              {location?.status === 'completed' &&
+                (context.dirty || location.projectRevision !== context.revision ? (
+                  <span>{t('messages.listening.replace.stale')}</span>
+                ) : location.matches?.length ? (
+                  location.matches.map((hit) => (
+                    <Button
+                      key={hit.start}
+                      size='mini'
+                      disabled={locked}
+                      onClick={() => {
+                        setMarks(hit);
+                        setTaskId(undefined);
+                      }}
+                    >
+                      {formatTimestamp(hit.start)}–{formatTimestamp(hit.end)}
+                    </Button>
+                  ))
+                ) : (
+                  <span>{t('messages.listening.search.none')}</span>
+                ))}
+            </>
+          )}
+        </Space>
+      )}
       <RangeMarker
         url={sourceUrl}
         clipStart={clip.start}

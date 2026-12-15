@@ -253,6 +253,15 @@
       "loudnessNote": "Die Lautstärke der Vorschau kann von der fertigen MP3 abweichen.",
       "sourceError": "Einige Audiodaten konnten nicht geladen werden. Diese Teile bleiben stumm."
     },
+    "review": {
+      "hint": "Oben nach Wörtern suchen und erneut anhören. Vor dem Ersetzen den vorgeschlagenen Bereich prüfen.",
+      "locate": "„{{phrase}}“ finden",
+      "title": "Gesamte Aufnahme prüfen",
+      "confirm": "Problem bestätigen",
+      "dismiss": "Verwerfen",
+      "confirmed": "Bestätigt",
+      "dismissed": "Verworfen"
+    },
     "qa": {
       "accept": "Klingt richtig",
       "accepted": "Geprüft",

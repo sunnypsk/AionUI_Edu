@@ -1,3 +1,4 @@
+import { analyzePaper } from './editing/paper.js';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { LISTENING_LIMITS } from '../../../../desktop/src/common/types/platform/listeningProject.ts';
@@ -19,6 +20,7 @@ export type AnalysisServices = {
   ) => Promise<Interval[]>;
   cut: (file: string, destination: string, start: number, duration: number, signal: AbortSignal) => Promise<void>;
   /** Plain text, or timed segments (seconds within `file`) when the caller wants cues for later edits. */
+  paper?: { infer: import('../providers/codex/client.js').Inference; language: string; hints?: string };
   transcribe?: (file: string, directory: string, signal: AbortSignal) => Promise<string | AudioSegment[]>;
 };
 export type AnalysisOptions = {
@@ -141,15 +143,18 @@ export async function analyzeReference(options: AnalysisOptions): Promise<Analys
   if (duration > LISTENING_LIMITS.TRACK_SECONDS) throw new Error('AUDIO_TRACK_TOO_LONG');
   const silences = await services.silences(source, { noiseDb: options.noiseDb, minSeconds: 0.5, duration }, signal);
   signal.throwIfAborted();
-  const regions: Region[] = speechRegions(silences, duration, Math.min(options.mergeGap, options.sectionGap));
+  let regions: Region[] = speechRegions(silences, duration, Math.min(options.mergeGap, options.sectionGap));
   if (!regions.length) {
     if (options.mode === 'speech') throw new Error('AUDIO_NO_SPEECH');
     regions.push({ start: 0, end: duration });
   }
   const warnings = new Set<string>(['AUDIO_APPROXIMATE_TIMESTAMPS']);
-  await options.progress(0, regions.length + 1);
-  const failures = services.transcribe ? await transcribeRegions(options, source, regions, warnings) : [];
-  if (!services.transcribe) warnings.add('AUDIO_ANALYSIS_NO_TRANSCRIPT');
+  const paper = services.paper ? await analyzePaper(options, source, duration, warnings) : undefined;
+  if (paper) regions = paper.regions;
+  else await options.progress(0, regions.length + 1);
+  const failures =
+    paper?.issues ?? (services.transcribe ? await transcribeRegions(options, source, regions, warnings) : []);
+  if (!services.transcribe && !paper) warnings.add('AUDIO_ANALYSIS_NO_TRANSCRIPT');
   signal.throwIfAborted();
   const title = (
     options.title?.trim() ||
@@ -182,7 +187,7 @@ export async function analyzeReference(options: AnalysisOptions): Promise<Analys
         durationSeconds: duration,
         sourcePath: options.audioPath,
         silences,
-        regions,
+        regions: paper?.passages ?? regions,
         issues,
         sections: project.sections.map((section) => ({ id: section.id, plays: section.plays })),
         warnings: [...warnings],
@@ -195,7 +200,8 @@ export async function analyzeReference(options: AnalysisOptions): Promise<Analys
   const draft = path.join(directory, 'reference.listening.json');
   await writeFile(draft, JSON.stringify(project, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
   signal.throwIfAborted();
-  await options.progress(regions.length + 1, regions.length + 1);
+  const total = paper?.total ?? regions.length + 1;
+  await options.progress(total, total);
   signal.throwIfAborted();
   return {
     files: [draft, report, source],
