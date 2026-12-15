@@ -33,7 +33,10 @@ export type SpecialistSession = {
   stream: (prompt: string) => AsyncIterable<DroidStreamEvent>;
   close: () => Promise<void>;
 };
-export type SpecialistProvider = { open: (task: StoredTask, signal: AbortSignal) => Promise<SpecialistSession> };
+export type SpecialistProvider = {
+  readonly preferences?: SpecialistSettingsStore;
+  open: (task: StoredTask, signal: AbortSignal) => Promise<SpecialistSession>;
+};
 /** Official SDK adapter; only this layer knows Factory protocol and model metadata. */
 export class FactoryProvider implements SpecialistProvider {
   readonly command: string;

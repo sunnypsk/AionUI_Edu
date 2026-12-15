@@ -248,6 +248,8 @@
     "bundled": "Yerleşik"
   },
   "specialists": {
+    "usageTitle": "Droid CLI kullan",
+    "usageDescription": "Codex yazma ve ders planlama işlerini Factory Droid’e devredebilir. Kapatıldığında tüm yeni işleri ve düzeltmeleri Codex yapar. Başlamış Droid görevleri tamamlanana kadar devam eder.",
     "accountTitle": "Factory yazı uzmanları",
     "accountDescription": "Yazım ve öğretim tasarımı için ayrı modeller seçin. Uzmanlar yalnızca görev için sağlanan materyali alır.",
     "unavailable": "Kullanılamıyor",

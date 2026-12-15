@@ -9,6 +9,7 @@ describe('audio MCP launcher coexistence', () => {
       AIONUI_BROWSER_SIGNING_KEY: 'browser-key',
       AIONUI_BROWSER_GATEWAY: 'http://localhost/browser',
       AIONUI_SPECIALISTS_SIGNING_KEY: 'specialist-key',
+      AIONUI_SPECIALISTS_ENABLED: '1',
       AIONUI_SPECIALISTS_GATEWAY: 'http://localhost/specialist',
       AIONUI_AUDIO_SIGNING_KEY: 'audio-key',
       AIONUI_AUDIO_GATEWAY: 'http://localhost/audio',

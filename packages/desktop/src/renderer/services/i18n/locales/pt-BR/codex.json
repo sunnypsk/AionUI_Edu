@@ -248,6 +248,8 @@
     "bundled": "Integrada"
   },
   "specialists": {
+    "usageTitle": "Usar o Droid CLI",
+    "usageDescription": "Permita que o Codex delegue a redação e o planejamento de aulas ao Factory Droid. Quando a opção estiver desativada, o Codex cuidará de todas as novas tarefas e revisões. As tarefas do Droid em andamento continuarão até o fim.",
     "accountTitle": "Especialistas em escrita Factory",
     "accountDescription": "Escolha modelos separados para redação e planejamento pedagógico. Os especialistas recebem apenas o material da tarefa.",
     "unavailable": "Indisponível",

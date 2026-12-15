@@ -248,6 +248,8 @@
     "bundled": "Integriert"
   },
   "specialists": {
+    "usageTitle": "Droid CLI verwenden",
+    "usageDescription": "Codex kann Schreibaufgaben und Unterrichtsplanung an Factory Droid delegieren. Nach dem Ausschalten übernimmt Codex alle neuen Aufgaben und Überarbeitungen. Laufende Droid-Aufgaben werden zu Ende geführt.",
     "accountTitle": "Factory-Schreibexperten",
     "accountDescription": "Wählen Sie separate Modelle für Texte und Unterrichtsplanung. Spezialisten erhalten nur das Material ihrer Aufgabe.",
     "unavailable": "Nicht verfügbar",

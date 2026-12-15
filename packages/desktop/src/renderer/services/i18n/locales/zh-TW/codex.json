@@ -248,6 +248,8 @@
     "bundled": "系統內置"
   },
   "specialists": {
+    "usageTitle": "使用 Droid CLI",
+    "usageDescription": "允許 Codex 將寫作與教學設計交給 Factory Droid。關閉後，所有新任務和修改都由 Codex 處理，已開始的 Droid 任務會繼續執行。",
     "accountTitle": "Factory 寫作專家",
     "accountDescription": "分別選擇寫作與教學設計使用的模型。專家只會取得該項任務提供的資料。",
     "unavailable": "無法使用",

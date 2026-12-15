@@ -8,16 +8,21 @@ export function specialistCodexLaunch(
   args: string[],
   env: NodeJS.ProcessEnv
 ): { args: string[]; env: NodeJS.ProcessEnv; specialists?: BrowserMcpConfig } {
-  const { AIONUI_SPECIALISTS_SIGNING_KEY: key, ...childEnv } = env;
+  const { AIONUI_SPECIALISTS_SIGNING_KEY: key, AIONUI_SPECIALISTS_ENABLED: enabled, ...childEnv } = env;
+  delete childEnv.AIONUI_SPECIALISTS_USERS_DIR;
+  delete childEnv.AIONUI_SPECIALISTS_CAPABILITY;
   if (
+    enabled !== '1' ||
     !args.includes('app-server') ||
     !key ||
     !env.AIONUI_SPECIALISTS_GATEWAY ||
     !env.AIONUI_USER_ID ||
     !env.AIONUI_CONVERSATION_ID ||
     !env.AIONUI_RUNTIME_TOKEN
-  )
+  ) {
+    delete childEnv.AIONUI_SPECIALISTS_GATEWAY;
     return { args, env: childEnv };
+  }
   childEnv.AIONUI_SPECIALISTS_CAPABILITY = signBrowserCapability(key, env.AIONUI_USER_ID, env.AIONUI_CONVERSATION_ID);
   const config: BrowserMcpConfig = {
     command: 'node',

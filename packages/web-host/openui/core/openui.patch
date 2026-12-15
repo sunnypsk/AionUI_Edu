@@ -10492,7 +10492,33 @@
          // Live spawn: `codex app-server --stdio` via the INJECTED Spawner (S14,
          // never raw-spawn). The PARSE/reverse-RPC/dispatch contract (the real 007
          // risk) is fully hermetic-tested via build_with_io; this path adds the
-@@ -823,19 +833,15 @@
+@@ -120,7 +130,8 @@
+         };
+         let args = codex_app_server_args(&config.extra_args);
+         log_codex_runtime_policy(&config.spawn_env);
+-        let cmd = aionui_common::CommandSpec {
++        let droid = DroidUsage::for_user(std::env::var_os("AIONUI_SPECIALISTS_USERS_DIR"), &config.spawn_env);
++        let mut cmd = aionui_common::CommandSpec {
+             // Orchestration-resolved bundled CLI (packaged app) or bare "codex"
+             // (dev → PATH). See SessionConfig.cli_program.
+             command: config.cli_program.clone().unwrap_or_else(|| "codex".into()),
+@@ -131,6 +142,7 @@
+             env: config.spawn_env.clone(),
+             cwd: config.cwd.clone(),
+         };
++        droid.configure(&mut cmd.env).await;
+         let title_cmd = cmd.clone();
+         let proc = self
+             .spawner
+@@ -143,6 +155,7 @@
+         // spawner + config so it is logically continuous (§4.1). idle_ttl=None
+         // (default) → never suspends → identical to pre-F-4.
+         let wake = CodexWakeRecipe {
++            droid,
+             spawner: Some(self.spawner.clone()),
+             config: config.clone(),
+         };
+@@ -823,19 +836,15 @@
      /// it. Two-id (§4.1): the backend threadId never escapes upward.
      thread_binding: Arc<Mutex<Option<String>>>,
      /// The rpc id of the in-flight `thread/resume` (Resume handshakes only). The
@@ -10518,7 +10544,82 @@
      /// The rpc id of the in-flight `thread/fork` (Fork handshakes only,
      /// `pending_resume`'s sibling). The reader claims the response: an ERROR
      /// (parent rollout gone, parent turn in flight, …) poisons the bound-thread
-@@ -994,6 +1000,7 @@
+@@ -969,10 +978,66 @@
+     modes: Vec<crate::capability::ModeInfo>,
+ }
+ 
++/// The host atomically replaces this account's switch independently of its model preferences.
++/// Missing or malformed opt-in never makes the specialist MCP available to Codex.
++#[derive(Default)]
++struct DroidUsage {
++    path: Option<std::path::PathBuf>,
++    loaded: std::sync::atomic::AtomicBool,
++}
++
++impl DroidUsage {
++    fn for_user(root: Option<std::ffi::OsString>, env: &[aionui_common::EnvVar]) -> Self {
++        let user = env.iter().find(|item| item.name == "AIONUI_USER_ID");
++        let path = root.zip(user).and_then(|(root, user)| {
++            let id = &user.value;
++            if id.is_empty()
++                || id.len() > 160
++                || !id
++                    .bytes()
++                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
++            {
++                return None;
++            }
++            Some(std::path::PathBuf::from(root).join(id).join("usage.json"))
++        });
++        Self {
++            path,
++            ..Self::default()
++        }
++    }
++
++    async fn enabled(&self) -> bool {
++        #[derive(serde::Deserialize)]
++        #[serde(rename_all = "camelCase", deny_unknown_fields)]
++        struct Usage {
++            droid_enabled: bool,
++        }
++        let Some(path) = &self.path else { return false };
++        let Ok(data) = tokio::fs::read(path).await else {
++            return false;
++        };
++        serde_json::from_slice::<Usage>(&data).is_ok_and(|usage| usage.droid_enabled)
++    }
++
++    async fn configure(&self, env: &mut Vec<aionui_common::EnvVar>) {
++        let enabled = self.enabled().await;
++        self.loaded.store(enabled, Ordering::SeqCst);
++        env.retain(|item| item.name != "AIONUI_SPECIALISTS_ENABLED");
++        if self.path.is_some() {
++            env.push(aionui_common::EnvVar {
++                name: "AIONUI_SPECIALISTS_ENABLED".into(),
++                value: if enabled { "1" } else { "0" }.into(),
++            });
++        }
++    }
++}
++
+ /// What `CodexSessionBackend::wake_handle` needs to re-spawn the codex app-server
+ /// after an idle suspend and replay the resume handshake. `inert()` (no spawner)
+ /// is used for test-built backends, which never suspend, so it is never consulted.
+ struct CodexWakeRecipe {
++    droid: DroidUsage,
+     spawner: Option<Arc<dyn Spawner>>,
+     config: SessionConfig,
+ }
+@@ -983,6 +1048,7 @@
+     #[cfg(any(test, feature = "test-support"))]
+     fn inert() -> Self {
+         Self {
++            droid: DroidUsage::default(),
+             spawner: None,
+             config: SessionConfig::default(),
+         }
+@@ -994,6 +1060,7 @@
  /// and bindings (the threadId binding survives a suspend, so a wake re-attaches).
  #[derive(Clone)]
  struct CodexReaderState {
@@ -10526,7 +10627,7 @@
      session_id: String,
      turn_gen: Arc<AtomicU64>,
      event_tx: broadcast::Sender<SessionEnvelope>,
-@@ -1006,7 +1013,7 @@
+@@ -1006,7 +1073,7 @@
      pending_set: Arc<Mutex<HashMap<u64, String>>>,
      pending_steers: Arc<Mutex<HashMap<u64, PendingSteer>>>,
      pending_resume: Arc<Mutex<Option<u64>>>,
@@ -10535,7 +10636,7 @@
      pending_fork: Arc<Mutex<Option<u64>>>,
      discovered: Arc<std::sync::Mutex<Discovered>>,
      stdin: Arc<Mutex<Option<aionui_process::BoxedStdin>>>,
-@@ -1014,6 +1021,8 @@
+@@ -1014,6 +1081,8 @@
      /// terminal (TurnResult / Detached). The idle timer reads it so a streaming turn
      /// is never suspended mid-flight.
      turn_in_flight: Arc<std::sync::atomic::AtomicBool>,
@@ -10544,7 +10645,7 @@
      /// First-turn session-title latch. Fired by the reader on a successful turn
      /// terminal; runs on its OWN process (see `codex_title`), so nothing here
      /// touches `thread_binding` / `turn_in_flight` / the R8 `terminated` flag.
-@@ -1027,9 +1036,11 @@
+@@ -1027,9 +1096,11 @@
      stdout: Option<aionui_process::BoxedStdout>,
      io: Arc<dyn AgentIo>,
  ) -> tokio::task::JoinHandle<()> {
@@ -10556,7 +10657,7 @@
              state.session_id,
              stdout,
              io,
-@@ -1049,6 +1060,7 @@
+@@ -1049,6 +1120,7 @@
              state.discovered,
              state.stdin,
              state.turn_in_flight,
@@ -10564,7 +10665,15 @@
              state.title_gen,
          )
          .await;
-@@ -1259,6 +1271,7 @@
+@@ -1142,6 +1214,7 @@
+         idle_ttl_ms: i64,
+     ) -> Self {
+         let wake = CodexWakeRecipe {
++            droid: DroidUsage::default(),
+             spawner: Some(spawner),
+             config: SessionConfig::default(),
+         };
+@@ -1259,6 +1332,7 @@
          let pending_fork = Arc::new(Mutex::new(None));
          let discovered = Arc::new(std::sync::Mutex::new(Discovered::default()));
          let turn_in_flight = Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -10572,7 +10681,7 @@
          let (event_tx, _) = broadcast::channel(1024);
  
          let (stdin, stdout) = match io.take_stdio().await {
-@@ -1268,6 +1281,7 @@
+@@ -1268,6 +1342,7 @@
          let stdin = Arc::new(Mutex::new(stdin));
  
          let reader_state = CodexReaderState {
@@ -10580,7 +10689,7 @@
              session_id: session_id.clone(),
              turn_gen: turn_gen.clone(),
              event_tx: event_tx.clone(),
-@@ -1285,6 +1299,7 @@
+@@ -1285,6 +1360,7 @@
              discovered: discovered.clone(),
              stdin: stdin.clone(),
              turn_in_flight: turn_in_flight.clone(),
@@ -10588,7 +10697,7 @@
              title_gen: title_gen.clone(),
          };
          let reader = start_codex_reader(&reader_state, stdout, io.clone());
-@@ -1296,6 +1311,7 @@
+@@ -1296,6 +1372,7 @@
          ));
          let idle_timer = {
              let tif = turn_in_flight.clone();
@@ -10596,7 +10705,7 @@
              // 009 R6 cleanup path 3: emit BackendSuspended on idle-reap → orchestrator
              // clears the workflow_roster (a running workflow's task_notification will
              // never arrive once the process is reaped).
-@@ -1306,7 +1322,10 @@
+@@ -1306,7 +1383,10 @@
                  &suspend,
                  idle_check_interval_ms(idle_ttl_ms),
                  aionui_common::now_ms,
@@ -10608,7 +10717,7 @@
                  move || {
                      let _ = etx.send(SessionEnvelope {
                          session_id: sid.clone(),
-@@ -1348,21 +1367,42 @@
+@@ -1348,21 +1428,42 @@
  
      /// Write one JSON-RPC frame (request or response) to stdin as a single line.
      async fn write_frame(&self, frame: Value) -> Result<(), BackendError> {
@@ -10663,7 +10772,7 @@
          Ok(())
      }
  
-@@ -1392,16 +1432,31 @@
+@@ -1392,16 +1493,31 @@
      async fn bound_thread_within(&self, budget: std::time::Duration) -> Result<String, BackendError> {
          let polls = (budget.as_millis() / 50).max(1) as u64;
          for _ in 0..polls {
@@ -10701,7 +10810,24 @@
              }
              tokio::time::sleep(std::time::Duration::from_millis(50)).await;
          }
-@@ -1580,6 +1635,7 @@
+@@ -1530,7 +1646,7 @@
+             .ok_or_else(|| BackendError::Transport("codex wake: no spawner (suspension not enabled)".into()))?;
+         let args = codex_app_server_args(&self.wake.config.extra_args);
+         log_codex_runtime_policy(&self.wake.config.spawn_env);
+-        let cmd = aionui_common::CommandSpec {
++        let mut cmd = aionui_common::CommandSpec {
+             // Same bundled-CLI resolution + spawn env as the initial spawn
+             // (R16 continuity).
+             command: self.wake.config.cli_program.clone().unwrap_or_else(|| "codex".into()),
+@@ -1538,6 +1654,7 @@
+             env: self.wake.config.spawn_env.clone(),
+             cwd: self.wake.config.cwd.clone(),
+         };
++        self.wake.droid.configure(&mut cmd.env).await;
+         let proc = spawner
+             .spawn(cmd, &[], "aionui-session")
+             .await
+@@ -1580,6 +1697,7 @@
  /// Permission.
  #[allow(clippy::too_many_arguments)]
  async fn reader_task(
@@ -10709,7 +10835,7 @@
      session_id: String,
      stdout: Option<aionui_process::BoxedStdout>,
      io: Arc<dyn AgentIo>,
-@@ -1594,16 +1650,19 @@
+@@ -1594,16 +1712,19 @@
      pending_set: Arc<Mutex<HashMap<u64, String>>>,
      pending_steers: Arc<Mutex<HashMap<u64, PendingSteer>>>,
      pending_resume: Arc<Mutex<Option<u64>>>,
@@ -10730,7 +10856,7 @@
          emit(
              &event_tx,
              &session_id,
-@@ -1680,10 +1739,6 @@
+@@ -1680,10 +1801,6 @@
                  if line.is_empty() {
                      continue;
                  }
@@ -10741,7 +10867,7 @@
                  let Ok(frame): Result<Value, _> = serde_json::from_str(line) else {
                      // unparseable line → opaque, never panic
                      emit(
-@@ -1692,11 +1747,17 @@
+@@ -1692,11 +1809,17 @@
                          turn_gen.load(Ordering::SeqCst),
                          SessionEvent::AdapterSpecific {
                              tag: "codex_unparseable".into(),
@@ -10760,7 +10886,7 @@
  
                  // A server-initiated REQUEST has BOTH `method` and `id`
                  // (reverse-RPC). A notification has `method` but no `id`. A
-@@ -1724,6 +1785,19 @@
+@@ -1724,6 +1847,19 @@
                          // server notification → SessionEvent(s)
                          let cur = turn_gen.load(Ordering::SeqCst);
                          let params = frame.get("params").unwrap_or(&Value::Null);
@@ -10780,7 +10906,7 @@
                          if m == "thread/started" {
                              // bind threadId (backend transport key, kept private).
                              if let Some(tid) = params.get("thread").and_then(|t| t.get("id")).and_then(Value::as_str) {
-@@ -1877,6 +1951,14 @@
+@@ -1877,6 +2013,14 @@
                              continue;
                          }
                          for ev in map_notification(m, params) {
@@ -10795,7 +10921,7 @@
                              emit(&event_tx, &session_id, cur, scope_notice_to_turn(ev, cur));
                          }
                      }
-@@ -1915,13 +1997,19 @@
+@@ -1915,13 +2059,19 @@
                                  }
                              };
                              if is_resume && let Some(msg) = error_message.as_deref() {
@@ -10819,7 +10945,7 @@
                                  continue;
                              }
                              // Claim the thread/fork response (pending_resume's
-@@ -1946,10 +2034,10 @@
+@@ -1946,10 +2096,10 @@
                              if is_fork && let Some(msg) = error_message.as_deref() {
                                  tracing::warn!(
                                      conversation_id = %session_id,
@@ -10832,7 +10958,7 @@
                                  continue;
                              }
                              let pending_send = pending_sends.lock().await.remove(&rid);
-@@ -2207,13 +2295,53 @@
+@@ -2207,13 +2357,53 @@
      let exit = io.wait_for_exit().await;
      // G2: redact the stderr tail at the backend boundary so a crash carries a
      // user-facing reason (allowlisted, ≤240 chars) without leaking raw stderr.
@@ -10887,7 +11013,7 @@
  }
  
  fn emit(tx: &broadcast::Sender<SessionEnvelope>, session_id: &str, turn_gen: u64, event: SessionEvent) {
-@@ -2778,6 +2906,16 @@
+@@ -2778,6 +2968,16 @@
          let _ = w.write_all(&line).await;
          let _ = w.flush().await;
      }
@@ -10904,7 +11030,7 @@
  }
  
  /// Map a codex server notification → canonical SessionEvent(s). The A1 fix lives
-@@ -3204,7 +3342,9 @@
+@@ -3204,7 +3404,9 @@
              if completed {
                  // 009 R7/H3: a codex tool is failed when status==failed OR a command
                  // exited non-zero — carry it so a failed tool is not shown as success.
@@ -10915,7 +11041,7 @@
                      || item.get("exitCode").and_then(Value::as_i64).is_some_and(|c| c != 0);
                  // 009 R8: carry the tool OUTPUT. `aggregatedOutput` (command stdout)
                  // is fixture-confirmed (commandExecution completed). codex writes any
-@@ -3242,15 +3382,35 @@
+@@ -3242,15 +3444,35 @@
                  // aggregatedOutput (a commandExecution-only field imageGeneration lacks),
                  // so the image card was empty. Carry the path as FilePath (NOT the
                  // base64 `result` as Text — that would dump megabytes of bytes).
@@ -10960,7 +11086,7 @@
                  }
                  if let Some(text) = item.get("aggregatedOutput").and_then(Value::as_str)
                      && !text.is_empty()
-@@ -3300,7 +3460,15 @@
+@@ -3300,7 +3522,15 @@
                      // tool calls) are present while the output fields are still null,
                      // so the whole item Value is the faithful argument carrier.
                      // TIO-13: never logged at info.
@@ -10977,7 +11103,7 @@
                      // 009 H5: codex inline tool — main agent.
                      parent_tool_use_id: None,
                  });
-@@ -3767,8 +3935,8 @@
+@@ -3767,8 +3997,8 @@
  
  /// Parse a completed `dynamicToolCall` item's `contentItems[]`
  /// (`{type:"inputText",text}` / `{type:"inputImage",imageUrl}`). Previously DROPPED.
@@ -10988,7 +11114,7 @@
  fn parse_codex_dynamic_content_items(items: Option<&Value>) -> Vec<crate::event::ToolResultContent> {
      use crate::event::ToolResultContent;
      let Some(arr) = items.and_then(Value::as_array) else {
-@@ -3776,17 +3944,64 @@
+@@ -3776,17 +4006,64 @@
      };
      arr.iter()
          .filter_map(|el| match el.get("type").and_then(Value::as_str) {
@@ -11059,7 +11185,31 @@
  }
  
  /// Completed→EndTurn (or Truncated if a stop reason says so), Interrupted→
-@@ -4778,6 +4993,90 @@
+@@ -3979,6 +4256,23 @@
+                         admission: Admission::NoTurn,
+                         turn_gen: self.turn_gen.load(Ordering::SeqCst),
+                     });
++                }
++                // MCP is fixed at thread start. Refresh only between turns, never while a
++                // tracked child is running. The host gates stale tool calls immediately.
++                if self.wake.droid.enabled().await != self.wake.droid.loaded.load(Ordering::SeqCst)
++                    && !self.turn_in_flight.load(Ordering::SeqCst)
++                    && self
++                        .reader_state
++                        .active_subagents
++                        .lock()
++                        .unwrap_or_else(|e| e.into_inner())
++                        .is_empty()
++                {
++                    self.suspend.terminate().await;
++                    // A fresh thread with no turns has no durable rollout to resume yet.
++                    if self.turn_gen.load(Ordering::SeqCst) == 0 && self.reader_state.title_gen.is_armed() {
++                        *self.thread_binding.lock().await = None;
++                    }
+                 }
+                 // F-4: ensure the app-server is awake before the wire write. When
+                 // idle_ttl=None (default) the slot is always Active → one
+@@ -4778,6 +5072,90 @@
          assert!(codex_capabilities().supports_midturn_delivery);
      }
  
@@ -11150,7 +11300,7 @@
      /// A retrying error must reach the user, not just tick the heartbeat.
      ///
      /// Frame captured live from codex 0.147.0, whose response stream kept
-@@ -9045,6 +9344,44 @@
+@@ -9045,6 +9423,44 @@
          );
      }
  
@@ -11195,7 +11345,7 @@
      /// The happy-path counterpart: a `thread/resume` SUCCESS response leaves the
      /// pre-seeded binding intact and sets no poison.
      #[tokio::test]
-@@ -9373,6 +9710,212 @@
+@@ -9373,6 +9789,255 @@
          assert!(backend.suspend.is_active().await, "slot Active");
          tokio::time::sleep(std::time::Duration::from_millis(60)).await;
          assert!(backend.suspend.is_active().await, "stays Active (production parity)");
@@ -11214,6 +11364,49 @@
 +        ] {
 +            assert_eq!(configured_idle_ttl_ms(None, environment), None);
 +        }
++    }
++
++    #[tokio::test]
++    async fn container_idle_droid_switch_refreshes_only_the_owning_session_between_turns() {
++        use crate::testing::FakeSpawner;
++        let directory = tempfile::tempdir().unwrap();
++        let user = aionui_common::EnvVar {
++            name: "AIONUI_USER_ID".into(),
++            value: "teacher".into(),
++        };
++        let spawner = Arc::new(FakeSpawner::new());
++        let mut backend = CodexSessionBackend::build_with_io_suspending(
++            "lesson",
++            Box::new(FakeAgentIo::never_exits(Vec::new())),
++            spawner.clone(),
++            60000,
++        )
++        .await;
++        backend.seed_thread_binding_for_test("original").await;
++        backend.wake.droid = DroidUsage::for_user(Some(directory.path().into()), &[user]);
++        assert!(!backend.wake.droid.enabled().await);
++        let account = directory.path().join("teacher");
++        std::fs::create_dir(&account).unwrap();
++        let file = account.join("usage.json");
++        std::fs::write(&file, r#"{"droidEnabled":"true"}"#).unwrap();
++        assert!(!backend.wake.droid.enabled().await);
++        std::fs::write(&file, r#"{"droidEnabled":true}"#).unwrap();
++        assert!(backend.wake.droid.enabled().await);
++
++        // The fake records the attempted resume, then returns a spawn error.
++        let _ = backend
++            .dispatch(Command::Send {
++                content: vec![ContentBlock::Text("continue".into())],
++                metadata: Default::default(),
++            })
++            .await;
++        let cmd = spawner.last_command().await.expect("changed opt-in triggers a wake");
++        assert!(
++            cmd.env
++                .iter()
++                .any(|item| item.name == "AIONUI_SPECIALISTS_ENABLED" && item.value == "1")
++        );
++        assert_eq!(backend.thread_binding.lock().await.as_deref(), Some("original"));
 +    }
 +
 +    /// Exercise the real process group and JSON-RPC resume path without an account or inference.
@@ -11408,7 +11601,7 @@
      }
  
      /// F-4 suspend→wake: a configured idle_ttl suspends the idle app-server; the
-@@ -9594,6 +10137,118 @@
+@@ -9594,6 +10259,118 @@
      /// `Transport` (which mapped to an opaque 500). Uses a tiny injected budget so the
      /// timeout branch is exercised deterministically (no 30s wait, no global env).
      #[tokio::test]
@@ -11527,7 +11720,7 @@
      async fn bound_thread_timeout_is_handshake_timeout_not_transport() {
          // never_exits + empty stdout → no thread/started → never binds.
          let fake = FakeAgentIo::never_exits(Vec::new());
-@@ -9800,3 +10455,81 @@
+@@ -9800,3 +10577,81 @@
          );
      }
  }

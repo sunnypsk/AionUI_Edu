@@ -204,6 +204,7 @@ export async function createSpecialistRuntime(options: {
     env: {
       AIONUI_SPECIALISTS_GATEWAY: `http://127.0.0.1:${(privateServer.address() as { port: number }).port}`,
       AIONUI_SPECIALISTS_SIGNING_KEY: key,
+      AIONUI_SPECIALISTS_USERS_DIR: path.resolve(options.dataDir, 'droid', 'users'),
     },
     setBackendPort(port: number): void {
       backendPort = port;
@@ -236,24 +237,32 @@ export async function createSpecialistRuntime(options: {
           throw new Error('SPECIALIST_FORBIDDEN');
         const authRoute = url.pathname.slice('/api/edu/factory/'.length);
         if (url.pathname.startsWith('/api/edu/factory/')) {
+          if (authRoute === 'usage') {
+            if (req.method === 'GET') send(res, 200, { data: await manager.preferences.usage(userId) });
+            else if (req.method === 'POST') {
+              const usage = await manager.preferences.saveUsage(userId, await body(req));
+              if (!usage.droidEnabled) await accounts.get(userId)?.cancel();
+              send(res, 200, { data: usage });
+            } else throw new Error('INVALID_REQUEST');
+            return true;
+          }
+          const input = req.method === 'POST' ? await body(req) : undefined;
+          await manager.requireEnabled(userId);
           const service = account(userId);
           if (req.method === 'GET' && authRoute === 'models')
             send(res, 200, { data: await provider.models(userId, url.searchParams.get('refresh') === '1') });
           else if (req.method === 'GET' && authRoute === 'settings')
-            send(res, 200, { data: await provider.preferences.get(userId) });
+            send(res, 200, { data: await manager.preferences.get(userId) });
           else if (req.method === 'POST' && authRoute === 'settings') {
-            const input = await body(req);
             const catalog = await provider.models(userId, true);
-            const saved = await provider.preferences.save(userId, input, catalog.models);
+            const saved = await manager.preferences.save(userId, input, catalog.models);
             service.invalidate();
             send(res, 200, { data: saved });
           } else if (req.method === 'GET' && authRoute === 'version') send(res, 200, { data: await updates.status() });
           else if (req.method === 'GET' && authRoute === 'account')
             send(res, 200, { data: await service.status(url.searchParams.get('refresh') === '1') });
           else if (req.method === 'POST') {
-            z.object({})
-              .strict()
-              .parse(await body(req));
+            z.object({}).strict().parse(input);
             if (authRoute === 'check-update') send(res, 200, { data: await updates.check() });
             else if (authRoute === 'install-update') send(res, 200, { data: await updates.install(userId) });
             else if (authRoute === 'login') send(res, 200, { data: service.login() });

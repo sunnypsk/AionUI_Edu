@@ -39,6 +39,38 @@ describe('specialist preferences and task snapshots', () => {
     expect(await new SpecialistSettingsStore(directory).get('one')).toEqual(settings);
     expect(await store.get('two')).toEqual(defaultSettings());
   });
+  it('requires an explicit per-user opt-in, independent of saved model selections', async () => {
+    await store.save('one', settings, models);
+    expect(await store.usage('one')).toEqual({ droidEnabled: false });
+    await store.saveUsage('one', { droidEnabled: true });
+    const reloaded = new SpecialistSettingsStore(directory);
+    expect(await Promise.all(['one', 'two'].map((id) => reloaded.usage(id)))).toEqual([
+      { droidEnabled: true },
+      { droidEnabled: false },
+    ]);
+    await reloaded.saveUsage('one', { droidEnabled: false });
+    expect(await store.get('one')).toEqual(settings);
+  });
+  it('orders simultaneous opt-in, model and opt-out writes and reads per account', async () => {
+    const operations = [
+      store.saveUsage('one', { droidEnabled: true }),
+      store.save('one', settings, models),
+      store.usage('one'),
+      store.saveUsage('one', { droidEnabled: false }),
+      store.usage('one'),
+    ];
+    const results = await Promise.all(operations);
+    expect(results[2]).toEqual({ droidEnabled: true });
+    expect(results[4]).toEqual({ droidEnabled: false });
+    expect(await store.get('one')).toEqual(settings);
+  });
+  it('does not coerce malformed switches or overwrite a valid preference on invalid input', async () => {
+    await store.saveUsage('one', { droidEnabled: false });
+    await expect(store.saveUsage('one', { droidEnabled: 'true' })).rejects.toThrow();
+    expect(await store.usage('one')).toEqual({ droidEnabled: false });
+    await writeFile(path.join(directory, 'droid/users/one/usage.json'), 'broken');
+    await expect(store.usage('one')).rejects.toThrow('SPECIALIST_SETTINGS_INVALID');
+  });
   it('rejects unsupported or disabled selections without replacing saved settings', async () => {
     await store.save('one', settings, models);
     await expect(
@@ -88,6 +120,7 @@ describe('specialist preferences and task snapshots', () => {
     });
     const owner = { userId: 'one', conversationId: 'lesson', workspace: directory };
     await store.save('one', settings, models);
+    await store.saveUsage('one', { droidEnabled: true });
     await manager.parentStart(owner, 'event', 'thread');
     const task = await manager.start(owner, 'argon', 'draft');
     await manager.wait(owner, [task.id], 5);

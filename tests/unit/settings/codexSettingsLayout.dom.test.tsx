@@ -21,6 +21,7 @@ const fixtures = vi.hoisted(() => ({
       },
     ],
   },
+  'edu.factory.usage': { droidEnabled: true },
   'edu.factory.models': {
     version: '0.247.0',
     fetchedAt: '',
@@ -101,6 +102,7 @@ window.matchMedia ??= ((query: string) => ({
   dispatchEvent: () => false,
 })) as typeof window.matchMedia;
 
+vi.mock('@/renderer/hooks/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'teacher' } }) }));
 vi.mock('@/common', () => ({ ipcBridge: { webRuntime: {} } }));
 vi.mock('@/common/config/configService', () => ({
   CODEX_REASONING_EFFORTS: ['low', 'medium', 'high'],
@@ -136,6 +138,8 @@ vi.mock('@arco-design/web-react', async (importOriginal) => {
 vi.mock('swr', async () => {
   const mutate = vi.fn(async () => {});
   return {
+    SWRConfig: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+    useSWRConfig: () => ({ mutate }),
     default: (key: keyof typeof fixtures) => ({
       data: fixtures[key],
       error: undefined,
@@ -198,12 +202,13 @@ describe('Codex settings layout', () => {
       [
         'codex-account-title',
         'factory-account-title',
+        'droid-usage-title',
         'codex-updates-title',
         'codex-settings-title',
         'network-proxy-title',
       ].includes(el.getAttribute('aria-labelledby') ?? '')
     );
-    expect(sections).toHaveLength(5);
+    expect(sections).toHaveLength(6);
     for (const section of sections) {
       expect(section.className).toContain('bg-2');
       expect(section.className).toContain('rd-16px');

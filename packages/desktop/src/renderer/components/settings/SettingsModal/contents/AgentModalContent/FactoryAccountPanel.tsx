@@ -1,13 +1,14 @@
 import { Alert, Button, Link, Message, Space, Typography } from '@arco-design/web-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import useSWR, { mutate as refresh } from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import type { FactoryAccount } from '@/common/types/platform/specialists';
 import { specialistApi } from '@/renderer/services/runtime/specialists';
 import SettingsSection from './SettingsSection';
 
 const FactoryAccountPanel: React.FC = () => {
   const { t } = useTranslation();
+  const { mutate: refresh } = useSWRConfig();
   const [busy, setBusy] = useState(false);
   const { data, error, isLoading, mutate } = useSWR('edu.factory.account', specialistApi.account, {
     revalidateOnFocus: false,

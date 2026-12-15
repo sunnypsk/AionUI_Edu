@@ -248,6 +248,8 @@
     "bundled": "Built in"
   },
   "specialists": {
+    "usageTitle": "Use Droid CLI",
+    "usageDescription": "Allow Codex to delegate writing and lesson planning to Factory Droid. When off, Codex handles all new work and revisions. Running Droid tasks can finish.",
     "accountTitle": "Factory writing specialists",
     "accountDescription": "Choose separate models for writing and teaching design. Specialists receive only the material supplied for their task.",
     "unavailable": "Unavailable",

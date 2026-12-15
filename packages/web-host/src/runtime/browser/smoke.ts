@@ -54,7 +54,7 @@ async function codexInventory(env: NodeJS.ProcessEnv, directory: string): Promis
     ],
     { ...process.env, ...env, CODEX_HOME: configHome }
   );
-  const specialistLaunch = specialistCodexLaunch(launch.args, launch.env);
+  const specialistLaunch = specialistCodexLaunch(launch.args, { ...launch.env, AIONUI_SPECIALISTS_ENABLED: '1' });
   const scopedLaunch = { ...launch, ...specialistLaunch };
   const program = browserCodexSpawn(executable, scopedLaunch);
   const child = spawn(program.command, program.args, { env: scopedLaunch.env, stdio: ['pipe', 'pipe', 'pipe'] });
@@ -187,8 +187,8 @@ async function codexInventory(env: NodeJS.ProcessEnv, directory: string): Promis
     assert.deepEqual(
       Object.values(specialists.tools)
         .map((tool) => tool.name)
-        .sort(),
-      ['specialist_start', 'specialist_reply', 'specialist_wait', 'specialist_get', 'specialist_cancel'].sort()
+        .toSorted(),
+      ['specialist_start', 'specialist_reply', 'specialist_wait', 'specialist_get', 'specialist_cancel'].toSorted()
     );
     assert(
       servers.some((server) => server.name === 'qa_sidecar'),

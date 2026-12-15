@@ -2,7 +2,7 @@
 
 This image includes AionCore, Codex CLI, Chromium, and sing-box. Each chat remains a separate Codex session. The Codex account and proxy settings are shared by this container's WebUI users. Use separate containers and data directories if separate accounts are needed.
 
-Factory Droid `0.245.1` is also included for Codex writing specialists. Factory device login is available in Settings → Agents and is isolated per WebUI user under `/data/droid/users/`. Draft history and native sessions use the existing `/data` volume. See [Factory writing specialists](../../../docs/guides/webui.md#factory-writing-specialists) for models, limits and cancellation behavior.
+Factory Droid `0.245.1` is also included for Codex writing specialists. Delegation defaults to off. Enable **Use Droid CLI** in Settings → Agents to access Factory device login, which is isolated per WebUI user under `/data/droid/users/`. Draft history and native sessions use the existing `/data` volume. See [Factory writing specialists](../../../docs/guides/webui.md#factory-writing-specialists) for models, limits and cancellation behavior.
 
 New chat attachments are stored in `/data/uploads` (`AIONUI_UPLOAD_DIR`) and persist with the existing `/data` mount. Outside the container, leaving this variable unset retains the platform's temporary upload location. Already missing temporary attachments are not recreated; the chat shows a missing-file hint. Existing temporary files remain readable while present.
 

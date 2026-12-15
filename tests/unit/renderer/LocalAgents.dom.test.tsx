@@ -64,6 +64,7 @@ vi.mock('@renderer/hooks/agent/useManagedAgents', () => ({
 
 // Bridge is only touched by user-action handlers, not on render — stub the
 // shape the handlers reference so the import resolves.
+vi.mock('@/renderer/hooks/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'teacher' } }) }));
 vi.mock('@/common', () => ({
   ipcBridge: {
     webRuntime: {
@@ -138,7 +139,10 @@ vi.mock(
   '@renderer/components/settings/SettingsModal/contents/AgentModalContent/ModelSettings/FactoryModelSettings',
   () => ({ default: () => null })
 );
-vi.mock('@renderer/services/runtime/specialists', () => ({ codexModels: vi.fn().mockResolvedValue({ models: [] }) }));
+vi.mock('@renderer/services/runtime/specialists', () => ({
+  codexModels: vi.fn().mockResolvedValue({ models: [] }),
+  specialistApi: { usage: vi.fn().mockResolvedValue({ droidEnabled: false }) },
+}));
 
 import LocalAgents from '@renderer/pages/settings/AgentSettings/LocalAgents';
 import AgentModalContent from '@renderer/components/settings/SettingsModal/contents/AgentModalContent';

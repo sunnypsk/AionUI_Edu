@@ -248,6 +248,8 @@
     "bundled": "システム内蔵"
   },
   "specialists": {
+    "usageTitle": "Droid CLI を使用",
+    "usageDescription": "Codex が文章作成や授業設計を Factory Droid に依頼できるようにします。オフにすると、新しい作業と修正はすべて Codex が担当します。実行中の Droid タスクは完了まで続行します。",
     "accountTitle": "Factory 執筆スペシャリスト",
     "accountDescription": "執筆と授業設計のモデルを個別に選択します。専門家はタスクに提供された資料のみを受け取ります。",
     "unavailable": "利用不可",

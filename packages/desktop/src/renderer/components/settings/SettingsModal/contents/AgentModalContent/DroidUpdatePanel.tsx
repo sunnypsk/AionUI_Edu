@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Descriptions, Message, Space, Typography } from '@arco-design/web-react';
 import { useTranslation } from 'react-i18next';
-import useSWR, { mutate as refresh } from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import { specialistApi } from '@/renderer/services/runtime/specialists';
 import SettingsSection from './SettingsSection';
 
 export default function DroidUpdatePanel(): React.ReactElement {
   const { t } = useTranslation();
+  const { mutate: refresh } = useSWRConfig();
   const [busy, setBusy] = useState(false);
   const { data, error, mutate } = useSWR('edu.factory.version', specialistApi.version, {
     revalidateOnFocus: false,

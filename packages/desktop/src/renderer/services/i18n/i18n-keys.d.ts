@@ -303,6 +303,8 @@ export type I18nKey =
   | 'codex.specialists.taskFailed'
   | 'codex.specialists.tasksTitle'
   | 'codex.specialists.unavailable'
+  | 'codex.specialists.usageDescription'
+  | 'codex.specialists.usageTitle'
   | 'codex.thinking.analyzing'
   | 'codex.thinking.completed'
   | 'codex.thinking.composing'

@@ -19,6 +19,7 @@ export type SpecialistTask = {
   runs: SpecialistRun[];
 };
 export type SpecialistSettings = Record<Specialist, { model: string; reasoningEffort: string | null }>;
+export type DroidUsage = { droidEnabled: boolean };
 export type DroidUpdateStatus = {
   installedVersion: string | null;
   latestVersion: string | null;

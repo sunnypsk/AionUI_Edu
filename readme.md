@@ -2,7 +2,7 @@
 
 This fork installs the official `@openai/codex` CLI as a pinned production dependency. After `bun install`, run `bun run codex --version` to verify it. Browser users can sign in through **Settings → Agents → Codex account**, using ChatGPT's official device-code flow. Credentials stay in the host's Codex auth store; do not commit them.
 
-New chats use Codex CLI exclusively; the composer has no CLI or model picker. The default model is `gpt-6-astra` with `low` reasoning effort. Change these defaults in **Settings → Agents → Codex CLI settings**. Saved settings apply to new conversations and override historical assistant model preferences. Existing conversations retain their session configuration. Other CLI backends are not selectable.
+New chats use Codex CLI exclusively; the composer has no CLI or model picker. The default model is `gpt-6-astra` with `low` reasoning effort. Change these defaults in **Settings → Agents → Codex CLI settings**. Saved settings apply to new conversations and override historical assistant model preferences. Existing conversations retain their session configuration. Other CLI backends are not selectable. In **Settings → Agents → Use Droid CLI**, each user can opt in to [Factory writing and teaching specialists](docs/guides/webui.md#factory-writing-specialists). By default Codex handles all tasks and revisions directly.
 
 Start the browser UI with `bun run webui`. This launcher puts the project's CLI binaries first on the backend's `PATH`. AionCore remains required for the WebUI's files, sessions, and API; Codex CLI is the conversation's agent runtime. The browser user does not need to install either component.
 

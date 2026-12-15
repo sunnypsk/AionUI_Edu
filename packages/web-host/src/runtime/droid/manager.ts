@@ -29,7 +29,7 @@ const publicTask = (task: StoredTask): SpecialistTask => ({
 export class SpecialistManager {
   private state: State = { version: 1, tasks: [], gates: {} };
   private readonly store: SpecialistStore;
-  private readonly preferences: SpecialistSettingsStore;
+  readonly preferences: SpecialistSettingsStore;
   private readonly ready: Promise<void>;
   private readonly work = new Map<string, Work>();
   private readonly listeners = new Set<() => void>();
@@ -42,7 +42,7 @@ export class SpecialistManager {
     private readonly provider: SpecialistProvider = new FactoryProvider(dataDir)
   ) {
     this.store = new SpecialistStore(path.join(dataDir, 'droid'));
-    this.preferences = new SpecialistSettingsStore(dataDir);
+    this.preferences = provider.preferences ?? new SpecialistSettingsStore(dataDir);
     this.ready = this.store.load().then(async (state) => {
       this.state = state;
       for (const task of state.tasks)
@@ -88,6 +88,10 @@ export class SpecialistManager {
     );
     if (!task) throw new Error('SPECIALIST_TASK_NOT_FOUND');
     return task;
+  }
+  /** Only new runs require opt-in. Previously admitted work can still finish or be canceled. */
+  async requireEnabled(userId: string): Promise<void> {
+    if (!(await this.preferences.usage(userId)).droidEnabled) throw new Error('SPECIALIST_DISABLED');
   }
   private admit(owner: Owner): number {
     if (this.closed) throw new Error('SPECIALIST_UNAVAILABLE');
@@ -143,6 +147,7 @@ export class SpecialistManager {
   async start(owner: Owner, specialist: Specialist, prompt: string, files?: string[]): Promise<SpecialistTask> {
     await this.ready;
     const selection = (await this.preferences.get(owner.userId))[specialist];
+    await this.requireEnabled(owner.userId);
     const epoch = this.admit(owner);
     const task: StoredTask = {
       id: randomUUID(),
@@ -160,6 +165,7 @@ export class SpecialistManager {
   }
   async reply(owner: Owner, taskId: string, prompt: string, files?: string[]): Promise<SpecialistTask> {
     await this.ready;
+    await this.requireEnabled(owner.userId);
     const task = this.find(owner, taskId);
     if (active(task) || this.work.has(taskId)) throw new Error('SPECIALIST_BUSY');
     task.epoch = this.admit(owner);

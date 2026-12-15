@@ -5,6 +5,7 @@ import type {
   SpecialistTask,
   SpecialistSettings,
   DroidUpdateStatus,
+  DroidUsage,
 } from '@/common/types/platform/specialists';
 import type { CliModelCatalog } from '@/common/types/platform/cliModels';
 
@@ -15,6 +16,8 @@ const taskRoute = (conversationId: string): string =>
 
 /** Account links and drafts bypass debug request logging. */
 export const specialistApi = {
+  usage: (): Promise<DroidUsage> => request('factory/usage'),
+  saveUsage: (droidEnabled: boolean): Promise<DroidUsage> => request('factory/usage', { droidEnabled }),
   account: (): Promise<FactoryAccount> => request('factory/account'),
   login: (): Promise<FactoryAccount> => request('factory/login', {}),
   cancelLogin: (): Promise<FactoryAccount> => request('factory/login/cancel', {}),

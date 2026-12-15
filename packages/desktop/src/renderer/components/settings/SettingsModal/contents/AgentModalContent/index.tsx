@@ -10,12 +10,10 @@ import AionScrollArea from '@/renderer/components/base/AionScrollArea';
 import { useSettingsViewMode } from '../../settingsViewContext';
 import { isElectronDesktop } from '@/renderer/utils/platform';
 import CodexAccountPanel from './CodexAccountPanel';
-import FactoryAccountPanel from './FactoryAccountPanel';
+import DroidSettings from './DroidSettings';
 import CodexUpdatePanel from './CodexUpdatePanel';
 import NetworkProxyPanel from './NetworkProxyPanel';
 import CodexModelSettings from './ModelSettings/CodexModelSettings';
-import FactoryModelSettings from './ModelSettings/FactoryModelSettings';
-import DroidUpdatePanel from './DroidUpdatePanel';
 
 const AgentModalContent: React.FC = () => {
   const viewMode = useSettingsViewMode();
@@ -26,11 +24,9 @@ const AgentModalContent: React.FC = () => {
       <AionScrollArea className='flex-1 min-h-0 pb-16px scrollbar-hide' disableOverflow={isPageMode}>
         <div className='space-y-16px'>
           {!isElectronDesktop() && <CodexAccountPanel />}
-          {!isElectronDesktop() && <FactoryAccountPanel />}
           {!isElectronDesktop() && <CodexUpdatePanel />}
           <CodexModelSettings />
-          {!isElectronDesktop() && <DroidUpdatePanel />}
-          {!isElectronDesktop() && <FactoryModelSettings />}
+          {!isElectronDesktop() && <DroidSettings />}
           {!isElectronDesktop() && <NetworkProxyPanel />}
           <LocalAgents codexOnly />
         </div>

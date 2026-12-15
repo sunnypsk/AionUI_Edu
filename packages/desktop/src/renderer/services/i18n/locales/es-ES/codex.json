@@ -248,6 +248,8 @@
     "bundled": "Integrada"
   },
   "specialists": {
+    "usageTitle": "Usar Droid CLI",
+    "usageDescription": "Permite que Codex delegue la redacción y la planificación de clases en Factory Droid. Al desactivarlo, Codex se encarga de todas las tareas nuevas y revisiones. Las tareas de Droid en curso continúan hasta finalizar.",
     "accountTitle": "Especialistas de escritura Factory",
     "accountDescription": "Elige modelos independientes para redacción y diseño didáctico. Los especialistas solo reciben el material de su tarea.",
     "unavailable": "No disponible",

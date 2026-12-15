@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Button, Form, Message, Space, Typography } from '@arco-design/web-react';
 import { useTranslation } from 'react-i18next';
-import useSWR, { mutate as refresh } from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import type { SpecialistSettings } from '@/common/types/platform/specialists';
 import { isModelSelectionAvailable } from '@/common/types/platform/cliModels';
 import { specialistApi } from '@/renderer/services/runtime/specialists';
@@ -10,6 +10,7 @@ import SettingsSection from '../SettingsSection';
 
 export default function FactoryModelSettings(): React.ReactElement {
   const { t } = useTranslation();
+  const { mutate: refresh } = useSWRConfig();
   const {
     data: saved,
     error: settingsError,

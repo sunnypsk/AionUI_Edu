@@ -2,7 +2,8 @@ import http from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FactoryProvider } from '../../droid/provider/sdk.js';
 import { createSpecialistRuntime } from '../../droid/routes.js';
 import { SpecialistManager } from '../../droid/manager.js';
 import { signBrowserCapability } from '../../browser/types.js';
@@ -17,6 +18,7 @@ describe('specialist gateway ownership and parent Stop', () => {
   let host: StaticServerHandle;
   let capability: string;
   let manager: SpecialistManager;
+  let provider: FactoryProvider;
   let requests: string[];
   let identity: string;
   beforeEach(async () => {
@@ -46,7 +48,8 @@ describe('specialist gateway ownership and parent Stop', () => {
         throw new Error('SPECIALIST_AUTH_REQUIRED');
       },
     });
-    runtime = await createSpecialistRuntime({ dataDir: directory, manager });
+    provider = new FactoryProvider(directory);
+    runtime = await createSpecialistRuntime({ dataDir: directory, manager, provider });
     runtime.setBackendPort((core.address() as { port: number }).port);
     capability = signBrowserCapability(runtime.env.AIONUI_SPECIALISTS_SIGNING_KEY, 'teacher', 'lesson');
     host = await startStaticServer({
@@ -74,6 +77,47 @@ describe('specialist gateway ownership and parent Stop', () => {
       },
       body: JSON.stringify(data),
     });
+  const factory = (route: string, input?: unknown) =>
+    fetch(`${host.url}/api/edu/factory/${route}`, {
+      method: input === undefined ? 'GET' : 'POST',
+      headers: { cookie: 'fixture=teacher', 'content-type': 'application/json' },
+      body: input === undefined ? undefined : JSON.stringify(input),
+    });
+  it('keeps the switch independent from probes and rejects stale Factory controls while disabled', async () => {
+    const version = vi.spyOn(provider, 'version').mockResolvedValue('0.245.1');
+    const models = vi.spyOn(provider, 'models').mockRejectedValue(new Error('no CLI'));
+    expect(await (await factory('usage')).json()).toEqual({ data: { droidEnabled: false } });
+    const controls = [
+      ...['account', 'models', 'version'].map((route) => factory(route)),
+      ...['login', 'check-update', 'install-update', 'settings'].map((route) => factory(route, {})),
+    ];
+    const denied = await Promise.all(controls.map(async (request) => (await request).json()));
+    expect(denied).toEqual(Array(controls.length).fill({ error: { code: 'SPECIALIST_DISABLED' } }));
+    expect(await (await factory('usage', { droidEnabled: true })).json()).toEqual({ data: { droidEnabled: true } });
+    expect(version).not.toHaveBeenCalled();
+    expect(models).not.toHaveBeenCalled();
+    expect((await factory('version')).status).toBe(200);
+    expect(version).toHaveBeenCalledOnce();
+  });
+  it('requires session ownership and a strict boolean when changing opt-in', async () => {
+    expect((await fetch(`${host.url}/api/edu/factory/usage`)).status).toBe(401);
+    expect((await factory('usage', { userId: 'other', droidEnabled: true })).status).toBe(400);
+    expect((await factory('usage', { droidEnabled: 'false' })).status).toBe(400);
+    expect(await manager.preferences.usage('teacher')).toEqual({ droidEnabled: false });
+  });
+  it('blocks stale start and reply calls without breaking the lifecycle or draft list', async () => {
+    await factory('usage', { droidEnabled: true });
+    await privateCall('lifecycle', { event: 'start', event_id: 'first', thread_id: 'parent' });
+    await factory('usage', { droidEnabled: false });
+    const start = { name: 'specialist_start', arguments: { specialist: 'argon', prompt: '範文' } };
+    const reply = { name: 'specialist_reply', arguments: { task_id: crypto.randomUUID(), prompt: '修改' } };
+    const denied = await Promise.all([start, reply].map(async (input) => (await privateCall('command', input)).json()));
+    expect(denied).toEqual(Array(2).fill({ error: { code: 'SPECIALIST_DISABLED' } }));
+    const read = await privateCall('command', { name: 'specialist_get', arguments: {} });
+    expect(await read.json()).toEqual({ data: [] });
+    await factory('usage', { droidEnabled: true });
+    expect((await privateCall('command', start)).status).toBe(200);
+  });
   it('rejects invalid capability and runtime token independently', async () => {
     expect((await privateCall('command', { name: 'specialist_get', arguments: {} }, 'wrong')).status).toBe(401);
     expect((await privateCall('command', { name: 'specialist_get', arguments: {} }, capability, 'wrong')).status).toBe(
@@ -111,6 +155,7 @@ describe('specialist gateway ownership and parent Stop', () => {
     expect(response.status).toBe(403);
   });
   it('interprets an owned idle-parent cancel response as Stop intent', async () => {
+    await manager.preferences.saveUsage('teacher', { droidEnabled: true });
     await privateCall('lifecycle', { event: 'start', event_id: 'first', thread_id: 'parent' });
     const response = await fetch(`${host.url}/api/conversations/lesson/cancel`, {
       method: 'POST',
@@ -125,6 +170,7 @@ describe('specialist gateway ownership and parent Stop', () => {
     expect(await start.json()).toEqual({ error: { code: 'SPECIALIST_PARENT_STOPPED' } });
   });
   it('an unowned Stop does not change the admission state', async () => {
+    await manager.preferences.saveUsage('teacher', { droidEnabled: true });
     await privateCall('lifecycle', { event: 'start', event_id: 'first', thread_id: 'parent' });
     await fetch(`${host.url}/api/conversations/lesson/cancel`, {
       method: 'POST',
@@ -142,6 +188,7 @@ describe('specialist gateway ownership and parent Stop', () => {
 describe('scoped specialist launcher', () => {
   const env = {
     AIONUI_SPECIALISTS_SIGNING_KEY: 'specialist-key',
+    AIONUI_SPECIALISTS_ENABLED: '1',
     AIONUI_SPECIALISTS_GATEWAY: 'http://127.0.0.1:1',
     AIONUI_BROWSER_SIGNING_KEY: 'browser-key',
     AIONUI_BROWSER_GATEWAY: 'http://127.0.0.1:2',
@@ -149,6 +196,17 @@ describe('scoped specialist launcher', () => {
     AIONUI_CONVERSATION_ID: 'lesson',
     AIONUI_RUNTIME_TOKEN: 'runtime',
   };
+  it.each([undefined, '0', 'true'])('omits the MCP and capability when opt-in is %s', (enabled) => {
+    const launch = specialistCodexLaunch(['app-server'], {
+      ...env,
+      AIONUI_SPECIALISTS_ENABLED: enabled,
+      AIONUI_SPECIALISTS_USERS_DIR: '/data/droid/users',
+      AIONUI_SPECIALISTS_CAPABILITY: 'stale',
+    });
+    expect(launch.args).toEqual(['app-server']);
+    expect(launch.specialists).toBeUndefined();
+    expect(Object.keys(launch.env).filter((key) => key.startsWith('AIONUI_SPECIALISTS_'))).toEqual([]);
+  });
   it('removes both signing keys and combines browser and specialist configuration', () => {
     const browser = browserCodexLaunch(['app-server'], env);
     const specialists = specialistCodexLaunch(browser.args, browser.env);

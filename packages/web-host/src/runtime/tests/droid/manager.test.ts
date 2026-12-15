@@ -71,6 +71,7 @@ describe('host-owned writing specialists', () => {
       },
     };
     manager = new SpecialistManager(directory, provider);
+    await manager.preferences.saveUsage(owner.userId, { droidEnabled: true });
     await manager.parentStart(owner, 'request-1', 'parent');
     await manager.parentBound(owner, 'request-1', 'turn-1');
   });
@@ -96,6 +97,32 @@ describe('host-owned writing specialists', () => {
     expect(opens[1].sessionId).toBeTruthy();
     expect((await manager.get(owner, task.id)).text).toBe('保留原稿😀');
     expect((await manager.get(owner, task.id)).task.runs).toHaveLength(2);
+  });
+  it('lets an admitted run finish after opting out but refuses new work and revisions', async () => {
+    finish = deferred();
+    const task = await manager.start(owner, 'argon', '寫一篇範文');
+    await vi.waitFor(() => expect(stream).toHaveBeenCalledOnce());
+    await manager.preferences.saveUsage(owner.userId, { droidEnabled: false });
+    await expect(manager.start(owner, 'opus', '設計教案')).rejects.toThrow('SPECIALIST_DISABLED');
+    finish.resolve();
+    const [page] = await manager.wait(owner, [task.id], 5);
+    expect(page).toMatchObject({ text: '保留原稿😀', task: { runs: [{ status: 'completed' }] } });
+    await expect(manager.reply(owner, task.id, '修改舊稿')).rejects.toThrow('SPECIALIST_DISABLED');
+    expect(opens).toHaveLength(1);
+  });
+  it('still allows explicit cancellation while opted out and resumes only after opting back in', async () => {
+    finish = deferred();
+    const task = await manager.start(owner, 'opus', 'design');
+    await vi.waitFor(() => expect(stream).toHaveBeenCalledOnce());
+    await manager.preferences.saveUsage(owner.userId, { droidEnabled: false });
+    await manager.cancel(owner, task.id);
+    expect((await manager.get(owner, task.id)).task.runs[0].status).toBe('canceled');
+    await manager.preferences.saveUsage(owner.userId, { droidEnabled: true });
+    await vi.waitFor(async () => {
+      await manager.reply(owner, task.id, 'continue');
+    });
+    await complete(task.id);
+    expect(opens[1].sessionId).toBeTruthy();
   });
   it('stops initialization before it can send any prompt', async () => {
     initialize = deferred();

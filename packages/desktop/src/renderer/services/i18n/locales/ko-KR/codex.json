@@ -243,6 +243,8 @@
     "bundled": "시스템 내장"
   },
   "specialists": {
+    "usageTitle": "Droid CLI 사용",
+    "usageDescription": "Codex가 글쓰기와 수업 설계를 Factory Droid에 맡길 수 있습니다. 끄면 모든 새 작업과 수정은 Codex가 처리하며 진행 중인 Droid 작업은 완료될 때까지 계속됩니다.",
     "accountTitle": "Factory 글쓰기 전문가",
     "accountDescription": "글쓰기와 수업 설계 모델을 각각 선택합니다. 전문가는 작업에 제공된 자료만 받습니다.",
     "unavailable": "사용 불가",
