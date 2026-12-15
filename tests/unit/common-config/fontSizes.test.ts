@@ -4,7 +4,7 @@ import { FONT_SIZE_SPECS, FONT_SIZE_KEYS, clampFontSize, defaultFontSizes } from
 describe('fontSizes', () => {
   it('exposes all region keys with sane defaults', () => {
     expect(FONT_SIZE_KEYS).toEqual(['app', 'chat', 'markdown', 'code']);
-    expect(defaultFontSizes()).toEqual({ app: 14, chat: 14, markdown: 13, code: 12 });
+    expect(defaultFontSizes()).toEqual({ app: 14, chat: 15, markdown: 15, code: 12 });
   });
 
   it('clamps below min and above max per key', () => {
@@ -16,7 +16,7 @@ describe('fontSizes', () => {
 
   it('rounds to integer px and falls back to default on NaN', () => {
     expect(clampFontSize('markdown', 15.6)).toBe(16);
-    expect(clampFontSize('markdown', Number.NaN)).toBe(13);
+    expect(clampFontSize('markdown', Number.NaN)).toBe(15);
     expect(clampFontSize('markdown', Infinity)).toBe(FONT_SIZE_SPECS.markdown.max);
   });
 });

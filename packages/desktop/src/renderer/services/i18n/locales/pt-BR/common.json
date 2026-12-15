@@ -141,8 +141,8 @@
       "description": "Não foi possível iniciar o AionCore. Peça ao administrador para verificar os logs do servidor. Não exclua os dados existentes."
     }
   },
-  "fileAttach.addFiles": "Adicionar arquivos",
-  "fileAttach.myDevice": "Upload do dispositivo",
+  "fileAttach.addFiles": "Escolher no servidor",
+  "fileAttach.myDevice": "Enviar do dispositivo",
   "fileAttach.failed": "Falha no upload",
   "fileAttach.uploading": "Enviando...",
   "fileAttach.uploadSuccess": "Upload bem-sucedido",

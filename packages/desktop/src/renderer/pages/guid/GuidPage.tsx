@@ -16,13 +16,14 @@ import { appendPromptToDraft } from '@/renderer/hooks/chat/useSendBoxDraft';
 import { getFuzzyMatchIndices, useSlashCommandController } from '@/renderer/hooks/chat/useSlashCommandController';
 import { isElectronDesktop } from '@/renderer/utils/platform';
 import SlashCommandMenu, { type SlashCommandMenuItem } from '@/renderer/components/chat/SlashCommandMenu';
+import { useHomeBackground } from '@/renderer/utils/theme/homeBackground';
 import AsciiBackground from './components/AsciiBackground';
 import GuidActionRow from './components/GuidActionRow';
 import GuidInputCard from './components/GuidInputCard';
 import { useGuidAssistantSelection } from './hooks/useGuidAssistantSelection';
 import { useGuidInput } from './hooks/useGuidInput';
-import { useGuidSend } from './hooks/useGuidSend';
-import { useTypewriterPlaceholder } from './hooks/useTypewriterPlaceholder';
+import { resolveGuidModel, useGuidSend } from './hooks/useGuidSend';
+import RecentChats from './RecentChats';
 import { ensureBackendMcpCatalog } from '@/renderer/hooks/mcp/catalog';
 import { resolveGuidAssistantDefaults } from './utils/assistantDefaults';
 import SpeechInputButton from '@/renderer/components/chat/SpeechInputButton';
@@ -30,8 +31,8 @@ import { chatFileRefPath, uploadFileRef } from '@/common/types/chatFile';
 import { useOpenFileSelector } from '@/renderer/hooks/file/useOpenFileSelector';
 import { appendSpeechTranscript } from '@/renderer/hooks/system/useSpeechInput';
 import { useLiveTranscriptInsertion } from '@/renderer/hooks/system/useLiveTranscriptInsertion';
-import { ConfigProvider, Tag } from '@arco-design/web-react';
-import { Headset } from '@icon-park/react';
+import { Button, ConfigProvider, Tag } from '@arco-design/web-react';
+import { Headset, BookOpen, FolderUpload, SettingTwo } from '@icon-park/react';
 import { studioApi } from '@/renderer/pages/studio/data/studioApi';
 import type { StudioChatState } from '@/renderer/pages/studio/route';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -285,8 +286,10 @@ const GuidPage: React.FC = () => {
   });
 
   // --- Coordinated handlers (depend on multiple hooks) ---
+  const [lessonFocus, setLessonFocus] = useState(0);
   const handleInputChange = useCallback(
     (value: string) => {
+      setLessonFocus(0);
       guidInput.setInput(value);
     },
     [guidInput.setInput]
@@ -296,8 +299,9 @@ const GuidPage: React.FC = () => {
     if (!send.isButtonDisabled) send.sendMessageHandler();
   }, [send.isButtonDisabled, send.sendMessageHandler]);
 
-  // Typewriter placeholder
-  const typewriterPlaceholder = useTypewriterPlaceholder(t('conversation.welcome.placeholder'));
+  const devicePicker = useRef<HTMLInputElement>(null);
+  const homeBackground = useHomeBackground();
+  const model = resolveGuidModel(guidInput.files, studioWorkspace).model;
   // Sync disabledBuiltinSkills + enabledSkills from assistant detail defaults.
   useEffect(() => {
     if (!selectedAssistantId || !selectedAssistantDetail) {
@@ -431,6 +435,7 @@ const GuidPage: React.FC = () => {
   // Build the action row
   const actionRowNode = (
     <GuidActionRow
+      devicePicker={devicePicker}
       files={displayFilePaths}
       onFilesUploaded={guidInput.handleFilesUploaded}
       onFilesPicked={guidInput.handleFilesPicked}
@@ -474,10 +479,10 @@ const GuidPage: React.FC = () => {
   return (
     <ConfigProvider getPopupContainer={() => guidContainerRef.current || document.body}>
       <div ref={guidContainerRef} className={styles.guidContainer}>
-        <AsciiBackground visitKey={backgroundVisitKey} clearRef={guidLayoutRef} />
+        {homeBackground && <AsciiBackground visitKey={backgroundVisitKey} clearRef={guidLayoutRef} />}
         <div ref={guidLayoutRef} className={`${styles.guidLayout} ${isDesktop ? '' : styles.webLayout}`}>
           <div className={styles.heroHeader}>
-            <p className='text-2xl font-semibold mb-0 text-t-primary text-center'>{t('conversation.welcome.title')}</p>
+            <h1>{t('conversation.welcome.title')}</h1>
           </div>
 
           {studioProject && (
@@ -485,7 +490,7 @@ const GuidPage: React.FC = () => {
               <Tag
                 closable
                 color={studioMissing ? 'red' : 'arcoblue'}
-                icon={<Headset />}
+                icon={<Headset fill='currentColor' />}
                 onClose={() => setStudioProject(undefined)}
               >
                 {t(studioMissing ? 'messages.studio.chat.missing' : 'messages.studio.chat.attached', {
@@ -495,7 +500,13 @@ const GuidPage: React.FC = () => {
             </div>
           )}
           <GuidInputCard
-            focusRequestKey={navState?.focusPrefill && navState.prefillPrompt ? location.key : undefined}
+            focusRequestKey={
+              lessonFocus
+                ? String(lessonFocus)
+                : navState?.focusPrefill && navState.prefillPrompt
+                  ? location.key
+                  : undefined
+            }
             input={guidInput.input}
             onInputChange={handleInputChange}
             onEnterPress={handleEnterPress}
@@ -503,7 +514,7 @@ const GuidPage: React.FC = () => {
             onPaste={guidInput.onPaste}
             onFocus={guidInput.handleTextareaFocus}
             onBlur={guidInput.handleTextareaBlur}
-            placeholder={typewriterPlaceholder || t('conversation.welcome.placeholder')}
+            placeholder={t('conversation.welcome.placeholder')}
             isInputActive={guidInput.isInputFocused}
             isFileDragging={guidInput.isFileDragging}
             activeBorderColor={activeBorderColor}
@@ -518,6 +529,35 @@ const GuidPage: React.FC = () => {
             onSelectWorkspace={(dir) => guidInput.setDir(dir)}
             onClearWorkspace={() => guidInput.setDir('')}
           />
+          <div className={styles.homeBar}>
+            <div className={styles.launchers} data-testid='guid-quick-actions'>
+              <Button icon={<FolderUpload fill='currentColor' />} onClick={() => devicePicker.current?.click()}>
+                {t('common.upload')}
+              </Button>
+              <Button
+                icon={<BookOpen fill='currentColor' />}
+                onClick={() => {
+                  guidInput.setInput((draft) => appendPromptToDraft(draft, t('conversation.welcome.lessonPrompt')));
+                  setLessonFocus((count) => count + 1);
+                }}
+              >
+                {t('conversation.welcome.lesson')}
+              </Button>
+              <Button icon={<Headset fill='currentColor' />} onClick={() => void navigate('/audio')}>
+                {t('messages.studio.nav')}
+              </Button>
+            </div>
+            <Button
+              type='text'
+              className={styles.model}
+              title={t('codex.settings.title')}
+              icon={<SettingTwo fill='currentColor' />}
+              onClick={() => void navigate('/settings/agent')}
+            >
+              {model}
+            </Button>
+          </div>
+          {!studioProject && <RecentChats />}
         </div>
       </div>
     </ConfigProvider>

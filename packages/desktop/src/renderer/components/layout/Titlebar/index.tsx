@@ -82,9 +82,7 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
   // Keep the workspace entry in the titlebar on every platform.
   const showWorkspaceButton = workspaceAvailable;
 
-  const workspaceTooltip = workspaceCollapsed
-    ? t('common.expandMore', { defaultValue: 'Expand workspace' })
-    : t('common.collapse', { defaultValue: 'Collapse workspace' });
+  const workspaceTooltip = t('conversation.history.projectsSection');
   const backToChatTooltip = t('common.back', { defaultValue: 'Back to Chat' });
   const isSettingsRoute = location.pathname.startsWith('/settings');
   const iconSize = 18;
@@ -102,10 +100,7 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
   const showHistoryNav = Boolean(navigationHistory) && !layout?.isMobile;
   const historyBackTooltip = t('common.historyBack', { defaultValue: 'Back' });
   const historyForwardTooltip = t('common.forward', { defaultValue: 'Forward' });
-  // Conversation search moved from the sidebar into the titlebar toolbar
-  // (between the sidebar toggle and the back/forward nav). Desktop only —
-  // mobile keeps search inside the sidebar.
-  const showSearchButton = !layout?.isMobile;
+  const showSearchButton = !layout?.isMobile && isSettingsRoute;
   const searchTooltip = t('conversation.historySearch.tooltip', { defaultValue: 'Search conversations' });
 
   const handleSiderToggle = () => {
@@ -261,6 +256,7 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
             type='button'
             className={classNames('app-titlebar__button', layout?.isMobile && 'app-titlebar__button--mobile')}
             onClick={handleSiderToggle}
+            aria-expanded={!layout?.siderCollapsed}
             aria-label={siderTooltip}
           >
             <SidebarIcon size={iconSize} strokeWidth={desktopIconStroke} />
@@ -347,6 +343,8 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
             type='button'
             className={classNames('app-titlebar__button', layout?.isMobile && 'app-titlebar__button--mobile')}
             onClick={handleWorkspaceToggle}
+            aria-expanded={!workspaceCollapsed}
+            title={workspaceTooltip}
             aria-label={workspaceTooltip}
           >
             {workspaceCollapsed ? (

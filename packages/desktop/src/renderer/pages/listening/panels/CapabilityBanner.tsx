@@ -17,7 +17,7 @@ export function CapabilityBanner({
   onOpenSettings: () => void;
 }): React.ReactElement | null {
   const { t } = useTranslation();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   if (!capabilities) return null;
   const { tools, transcription, tts, render } = capabilities;
   const problems = [
@@ -25,10 +25,17 @@ export function CapabilityBanner({
     !tts.available && ['tts', tts.reason],
     !render.available && ['render', render.reason],
   ].filter((item): item is [string, string | undefined] => !!item);
-  if (!problems.length && transcription.available) return null;
+  const count = problems.length + Number(!transcription.available);
+  if (!count) return null;
   return (
     <div className={styles.banners}>
-      <Button size='mini' type='text' onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed}>
+      <Button
+        className={styles.toolStatus}
+        type='text'
+        onClick={() => setCollapsed(!collapsed)}
+        aria-expanded={!collapsed}
+      >
+        {t('messages.listening.summary.warnings', { count })} ·{' '}
         {t(collapsed ? 'messages.listening.capability.show' : 'messages.listening.capability.hide')}
       </Button>
       {!collapsed && (

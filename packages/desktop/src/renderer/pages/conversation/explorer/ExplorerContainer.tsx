@@ -629,6 +629,11 @@ export const ExplorerContainer: React.FC<ExplorerContainerProps> = ({ projectId 
           onRevealHit={handleRevealHit}
           onAddHit={activeConversationId ? handleAddHit : undefined}
         >
+          {detail && !roots.length && (
+            <div className='px-20px py-16px text-13px leading-20px text-t-secondary'>
+              {t('conversation.workspace.emptyDescription')}
+            </div>
+          )}
           <ExplorerPanel
             projectId={projectId}
             roots={roots}

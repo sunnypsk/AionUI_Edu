@@ -141,8 +141,8 @@
       "description": "AionCore راه‌اندازی نشد. از مدیر سرور بخواهید گزارش‌ها را بررسی کند. داده‌های موجود را حذف نکنید."
     }
   },
-  "fileAttach.addFiles": "افزودن فایل‌ها",
-  "fileAttach.myDevice": "آپلود از دستگاه",
+  "fileAttach.addFiles": "انتخاب از سرور",
+  "fileAttach.myDevice": "بارگذاری از دستگاه",
   "fileAttach.failed": "آپلود ناموفق بود",
   "fileAttach.uploading": "در حال آپلود...",
   "fileAttach.uploadSuccess": "آپلود موفقیت‌آمیز بود",

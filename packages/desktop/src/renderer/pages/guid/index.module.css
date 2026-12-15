@@ -40,8 +40,8 @@
 }
 
 :global([data-theme='dark']) .guidInputInner {
-  background: #262626;
-  border-color: #3a3a3a;
+  background: var(--bg-2);
+  border-color: var(--ui-line);
 }
 
 .actionRow {
@@ -319,7 +319,7 @@
 }
 
 .lightPlaceholder::placeholder {
-  color: #b4b5bc;
+  color: var(--text-secondary);
   opacity: 1;
 }
 
@@ -438,14 +438,15 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 10px;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 24px 10px;
   position: relative;
 }
 
 /* 整体内容块略往上移，减轻「重心偏下」的感觉 */
 .guidContainer .guidLayout {
-  margin-top: -5vh;
+  margin-block: auto;
 }
 
 /* Agent 选中时：先放大再回落至略大（pop 动效） */
@@ -508,7 +509,7 @@
 
 /* 浅色占位符 */
 .lightPlaceholder :global(textarea::placeholder) {
-  color: #b4b5bc !important;
+  color: var(--text-secondary) !important;
   opacity: 1 !important;
 }
 
@@ -683,5 +684,116 @@
 
   .presetAgentTagName {
     max-width: 100px;
+  }
+}
+
+.heroHeader h1 {
+  margin: 0 0 8px;
+  color: var(--text-primary);
+  font-size: var(--ui-heading);
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+  text-align: center;
+}
+.guidInputInner textarea {
+  font-size: max(16px, var(--chat-font-size, 15px)) !important;
+}
+.homeBar,
+.launchers,
+.recent .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.homeBar,
+.launchers {
+  flex-wrap: wrap;
+}
+.homeBar {
+  margin: 14px 0 0;
+  justify-content: space-between;
+}
+.homeBar :global(.arco-btn),
+.recent :global(.arco-btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--ui-target);
+  border-radius: var(--ui-control-radius);
+  color: var(--text-secondary);
+  font-size: 13px;
+  padding-inline: 10px;
+}
+.launchers :global(.arco-btn) {
+  background: var(--bg-base);
+  border: 1px solid var(--ui-line);
+  color: var(--text-primary);
+}
+.launchers :global(.arco-btn):hover {
+  background: var(--ui-subtle);
+  border-color: var(--brand);
+}
+.launchers :global(.i-icon) {
+  color: var(--primary);
+}
+.launchers :global(.arco-btn):nth-child(2) :global(.i-icon) {
+  color: var(--success);
+}
+.launchers :global(.arco-btn):nth-child(3) :global(.i-icon) {
+  color: var(--brand);
+}
+.homeBar .model {
+  margin-inline-start: auto;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.recent {
+  margin-top: clamp(18px, 4vh, 40px);
+  padding-top: 10px;
+  border-top: 1px solid var(--ui-line);
+}
+.recent .row {
+  width: 100%;
+  justify-content: start;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.row > span[title] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row small,
+.row :global(.i-icon) {
+  color: var(--text-secondary);
+}
+.row small {
+  margin-inline-start: auto;
+  font-size: 12px;
+}
+@media (max-width: 768px) {
+  .guidContainer .guidLayout {
+    margin-block: 4vh auto;
+    width: 100%;
+    padding-inline: 6px;
+  }
+  .guidInputCardWrap {
+    width: 100% !important;
+    margin-inline: 0 !important;
+  }
+  .actionRow :global(.arco-btn-shape-circle) {
+    min-width: 44px;
+    height: 44px;
+  }
+  .homeBar,
+  .launchers {
+    gap: 6px;
+  }
+  .launchers :global(.arco-btn) {
+    padding-inline: 8px;
+  }
+  .recent {
+    margin-top: 10px;
   }
 }

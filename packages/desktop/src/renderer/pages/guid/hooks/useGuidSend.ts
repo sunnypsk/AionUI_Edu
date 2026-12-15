@@ -20,6 +20,16 @@ import type { NavigateFunction } from 'react-router-dom';
 import { mutate as swrMutate } from 'swr';
 import { getConversationCreateErrorMessage } from '@/renderer/pages/conversation/utils/conversationCreateError';
 
+/** Resolve the same model for the homepage label and the next Codex conversation. */
+export function resolveGuidModel(files: readonly ChatFileRef[], studioWorkspace?: string) {
+  const hasMedia =
+    studioWorkspace ||
+    files.some((file) =>
+      /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|webm|mp4|m4v|mov|mkv|avi)$/i.test(chatFileRefPath(file))
+    );
+  return readCodexSettings(hasMedia ? DEFAULT_TRANSCRIPTION_MODEL : undefined);
+}
+
 export type GuidSendDeps = {
   // Input state
   input: string;
@@ -144,12 +154,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
             .filter((server) => (defaultSelectedMcpServerIds ?? []).includes(server.id))
             .map((server) => toSessionMcpServer(server));
 
-    const hasMedia =
-      studioWorkspace ||
-      files.some((file) =>
-        /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|webm|mp4|m4v|mov|mkv|avi)$/i.test(chatFileRefPath(file))
-      );
-    const codexSettings = readCodexSettings(hasMedia ? DEFAULT_TRANSCRIPTION_MODEL : undefined);
+    const codexSettings = resolveGuidModel(files, studioWorkspace);
     const assistantOverrides = {
       model: codexSettings.model,
       permission: selectedMode || undefined,

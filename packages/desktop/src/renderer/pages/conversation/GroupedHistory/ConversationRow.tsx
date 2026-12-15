@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { activateRow } from '@/renderer/utils/ui/keyboardShortcuts';
 import { useAgentLogos } from '@/renderer/utils/model/agentLogo';
 import ThemedLogo from '@/renderer/components/agent/ThemedLogo';
 import FlexFullContainer from '@/renderer/components/layout/FlexFullContainer';
@@ -180,6 +181,12 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
             'bg-[rgba(var(--primary-6),0.08)]': batchMode && checked,
           }
         )}
+        role={batchMode ? 'checkbox' : 'link'}
+        tabIndex={0}
+        aria-label={conversation.name || t('conversation.welcome.newConversation')}
+        aria-checked={batchMode ? checked : undefined}
+        aria-current={selected ? 'page' : undefined}
+        onKeyDown={activateRow}
         onClick={handleRowClick}
         onContextMenu={handleRowContextMenu}
       >
@@ -345,6 +352,11 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
               unmountOnExit={false}
             >
               <span
+                role='button'
+                tabIndex={0}
+                onKeyDown={activateRow}
+                aria-label={t('common.more')}
+                aria-expanded={menuVisible}
                 data-testid={`conversation-row-menu-${conversation.id}`}
                 className={classNames(
                   'flex-center cursor-pointer transition-colors text-t-secondary hover:text-t-primary size-20px rd-4px sider-action-btn',

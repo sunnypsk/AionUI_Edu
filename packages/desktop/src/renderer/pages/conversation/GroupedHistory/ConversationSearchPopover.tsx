@@ -14,6 +14,7 @@ import { useAgentLogos } from '@/renderer/utils/model/agentLogo';
 import ThemedLogo from '@/renderer/components/agent/ThemedLogo';
 import { resolveConversationLeadingMark } from '@/renderer/pages/conversation/utils/conversationAssistantIdentity';
 import { blockMobileInputFocus, blurActiveElement } from '@/renderer/utils/ui/focus';
+import { isMacOS } from '@/renderer/utils/platform';
 import { isPrimaryApplicationShortcut } from '@/renderer/utils/ui/keyboardShortcuts';
 import { Empty, Spin, Typography } from '@arco-design/web-react';
 import { Close, MessageOne, Robot, Search } from '@icon-park/react';
@@ -305,17 +306,15 @@ const ConversationSearchPopover: React.FC<ConversationSearchPopoverProps> = ({
 
   useEffect(() => {
     const handleGlobalSearchShortcut = (event: KeyboardEvent) => {
-      if (
-        !isPrimaryApplicationShortcut(event, {
+      const quickSearch = isPrimaryApplicationShortcut(event, { key: 'k' });
+      const legacySearch =
+        window.electronAPI &&
+        isPrimaryApplicationShortcut(event, {
           key: 'f',
           shiftKey: true,
           targetGuard: 'embedded-editor',
-        })
-      ) {
-        return;
-      }
-      // Preserve browser behavior in WebUI; only intercept in the desktop runtime.
-      if (typeof window !== 'undefined' && !window.electronAPI) return;
+        });
+      if (!quickSearch && !legacySearch) return;
       if (disabled) return;
       event.preventDefault();
       handleOpen();
@@ -440,6 +439,7 @@ const ConversationSearchPopover: React.FC<ConversationSearchPopoverProps> = ({
         <button
           type='button'
           aria-label={triggerAriaLabel}
+          aria-keyshortcuts={isMacOS() ? 'Meta+k' : 'Control+k'}
           className={classNames(
             triggerClassName,
             {
@@ -473,7 +473,12 @@ const ConversationSearchPopover: React.FC<ConversationSearchPopoverProps> = ({
             />
           )}
           {fullWidth && label ? (
-            <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px'>{label}</span>
+            <>
+              <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px'>{label}</span>
+              <kbd aria-hidden='true' className='hidden md:inline ms-auto text-12px text-t-secondary font-sans'>
+                {isMacOS() ? '⌘ K' : 'Ctrl K'}
+              </kbd>
+            </>
           ) : null}
         </button>
       )}

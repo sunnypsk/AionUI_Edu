@@ -1,3 +1,4 @@
+import { activateRow } from '@/renderer/utils/ui/keyboardShortcuts';
 import FlexFullContainer from '@/renderer/components/layout/FlexFullContainer';
 import { isElectronDesktop, resolveExtensionAssetUrl } from '@/renderer/utils/platform';
 import { type IExtensionSettingsTab } from '@/common/adapter/ipcBridge';
@@ -89,10 +90,10 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
   const { menus, groupHeaderAt } = useMemo(() => {
     // Build builtin items
     const builtinMap: Record<string, SiderItem> = {
-      model: { id: 'model', label: t('settings.model'), icon: <LinkCloud />, path: 'model' },
+      model: { id: 'model', label: t('settings.modelProvider'), icon: <LinkCloud />, path: 'model' },
       agent: {
         id: 'agent',
-        label: t('settings.agents', { defaultValue: 'Agents' }),
+        label: t('codex.settings.title'),
         icon: <Speed />,
         path: 'agent',
       },
@@ -224,6 +225,11 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
             {groupHeader}
             <Tooltip {...siderTooltipProps} content={item.label} position='right'>
               <div
+                role='link'
+                tabIndex={0}
+                onKeyDown={activateRow}
+                aria-label={item.label}
+                aria-current={isSelected ? 'page' : undefined}
                 data-settings-id={item.id}
                 data-settings-path={item.path}
                 className={classNames(

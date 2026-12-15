@@ -141,7 +141,7 @@
       "description": "AionCore could not start. Ask the server administrator to check the logs. Do not delete existing data."
     }
   },
-  "fileAttach.addFiles": "Add files",
+  "fileAttach.addFiles": "Choose from server",
   "fileAttach.myDevice": "Upload from device",
   "fileAttach.failed": "Upload failed",
   "fileAttach.uploading": "Uploading...",

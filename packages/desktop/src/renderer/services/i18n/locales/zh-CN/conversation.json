@@ -1,7 +1,7 @@
 {
   "welcome": {
-    "title": "Hi，今天有什么安排？",
-    "placeholder": "发消息、上传文件、打开文件夹、创建定时任务，或输入 / 唤起命令...",
+    "title": "今天想完成什么？",
+    "placeholder": "输入问题，或将文件拖到这里…",
     "linkFolder": "打开文件夹",
     "newConversation": "新会话",
     "selectModel": "选择模型",
@@ -12,6 +12,8 @@
     "clearWorkspace": "移除项目",
     "openFolder": "打开文件夹",
     "none": "无",
+    "lesson": "制作教材",
+    "lessonPrompt": "请帮我设计一份包含学习目标、课堂活动和评估题目的教材。年级及主题是 ",
     "quickActionsTitle": "AionUi 能做什么？",
     "quickActionFeedback": "反馈问题",
     "quickActionStar": "喜欢我们？点个星吧",

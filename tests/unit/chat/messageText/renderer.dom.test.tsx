@@ -1381,6 +1381,10 @@ describe('listening drafts from original recordings', () => {
   it('keeps manual editing available without a transcription key but disables synthesis when TTS is down', async () => {
     caps = capabilities({ tts: { available: false, reason: 'AUDIO_UNAVAILABLE' } });
     await open();
+    const status = await screen.findByRole('button', { name: /messages.listening.capability.show/ });
+    expect(status).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(status);
+    expect(status).toHaveAttribute('aria-expanded', 'true');
     expect(await screen.findByText('messages.listening.capability.noKey')).toBeTruthy();
     expect(screen.getByText('messages.listening.capability.tts')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'messages.listening.actions.render' })).not.toBeDisabled();

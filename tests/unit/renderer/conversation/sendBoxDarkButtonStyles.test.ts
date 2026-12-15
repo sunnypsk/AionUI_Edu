@@ -32,10 +32,10 @@ describe('SendBox action button styles', () => {
     const sendBody = getRuleBodyContainingSelector('.send-button-custom--enabled.arco-btn');
     const draftBody = getRuleBodyContainingSelector('.sendbox-draft-tool-action--enabled.arco-btn-secondary');
 
-    expect(sendBody).toContain('background-color: rgb(var(--primary-6))');
-    expect(sendBody).toContain('color: var(--text-white)');
-    expect(draftBody).toContain('background-color: rgb(var(--primary-6))');
-    expect(draftBody).toContain('color: var(--text-white)');
+    expect(sendBody).toContain('background-color: var(--ui-accent)');
+    expect(sendBody).toContain('color: var(--ui-on-accent)');
+    expect(draftBody).toContain('background-color: var(--ui-accent)');
+    expect(draftBody).toContain('color: var(--ui-on-accent)');
   });
 
   it('prevents the send button from drawing a square primary background', () => {

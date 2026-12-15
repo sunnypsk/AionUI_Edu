@@ -1,3 +1,4 @@
+import { Button } from '@arco-design/web-react';
 import classNames from 'classnames';
 import React from 'react';
 import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
@@ -10,6 +11,8 @@ import { type IExtensionSettingsTab } from '@/common/adapter/ipcBridge';
 import { useExtensionSettingsTabs } from '@/renderer/hooks/system/useExtensionSettingsTabs';
 import {
   Cat,
+  Down,
+  Up,
   Communication,
   Computer,
   Earth,
@@ -40,7 +43,12 @@ type TranslateFn = (key: string, options?: { defaultValue?: string }) => string;
 
 export function getBuiltinSettingsNavItems(isDesktop: boolean, t: TranslateFn): NavItem[] {
   const builtinMap: Record<string, NavItem> = {
-    model: { id: 'model', label: t('settings.model'), icon: <LinkCloud theme='outline' size='16' />, path: 'model' },
+    model: {
+      id: 'model',
+      label: t('settings.modelProvider'),
+      icon: <LinkCloud theme='outline' size='16' />,
+      path: 'model',
+    },
     assistants: {
       id: 'assistants',
       label: t('settings.assistants', { defaultValue: 'Assistants' }),
@@ -49,7 +57,7 @@ export function getBuiltinSettingsNavItems(isDesktop: boolean, t: TranslateFn): 
     },
     agent: {
       id: 'agent',
-      label: t('settings.agents', { defaultValue: 'Agents' }),
+      label: t('codex.settings.title'),
       icon: <Robot theme='outline' size='16' />,
       path: 'agent',
     },
@@ -99,6 +107,7 @@ const SettingsPageWrapper: React.FC<SettingsPageWrapperProps> = ({ children, cla
   const { t } = useTranslation();
   const isDesktop = isElectronDesktop();
 
+  const [menuOpen, setMenuOpen] = React.useState(false);
   const extensionTabs = useExtensionSettingsTabs();
 
   const { resolveExtTabName } = useExtI18n();
@@ -190,26 +199,38 @@ const SettingsPageWrapper: React.FC<SettingsPageWrapperProps> = ({ children, cla
       <SettingsTabNavigateProvider value={navigateToTab}>
         <div className={containerClass}>
           {isMobile && (
-            <div className='settings-mobile-top-nav'>
-              {menuItems.map((item) => {
-                const active = pathname.includes(`/settings/${item.path}`);
-                return (
-                  <button
-                    key={item.path}
-                    type='button'
-                    className={classNames('settings-mobile-top-nav__item', {
-                      'settings-mobile-top-nav__item--active': active,
-                    })}
-                    onClick={() => {
-                      void navigate(`/settings/${item.path}`, { replace: true });
-                    }}
-                  >
-                    <span className='settings-mobile-top-nav__icon'>{item.icon}</span>
-                    <span className='settings-mobile-top-nav__label'>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <nav className='settings-mobile-top-nav' aria-label={t('common.settings')}>
+              <Button
+                long
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen(!menuOpen)}
+                icon={menuOpen ? <Up /> : <Down />}
+              >
+                {t('common.settings')} ·{' '}
+                {menuItems.find((item) => pathname.startsWith('/settings/' + item.path))?.label}
+              </Button>
+              {menuOpen && (
+                <div className='settings-mobile-list'>
+                  {menuItems.map((item) => {
+                    const active = pathname.startsWith('/settings/' + item.path);
+                    return (
+                      <Button
+                        key={item.path}
+                        type={active ? 'secondary' : 'text'}
+                        aria-current={active ? 'page' : undefined}
+                        icon={item.icon}
+                        onClick={() => {
+                          setMenuOpen(false);
+                          navigateToTab(item.path);
+                        }}
+                      >
+                        {item.label}
+                      </Button>
+                    );
+                  })}
+                </div>
+              )}
+            </nav>
           )}
           <div className={contentClass}>{children}</div>
         </div>

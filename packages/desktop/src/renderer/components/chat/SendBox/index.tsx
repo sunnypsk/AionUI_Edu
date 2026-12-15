@@ -47,7 +47,7 @@ import { blurActiveElement, shouldBlockMobileInputFocus } from '@/renderer/utils
 import { isPlatformPrimaryModifier } from '@/renderer/utils/ui/keyboardShortcuts';
 import { isMacOS } from '@/renderer/utils/platform';
 import { Button, Input, Message, Tag, Tooltip } from '@arco-design/web-react';
-import { CloseSmall, Plus, Quote } from '@icon-park/react';
+import { CloseSmall, Help, Plus, Quote } from '@icon-park/react';
 import { chatFileRefKey } from '@/common/types/chatFile';
 import type { SlashCommandItem } from '@/common/chat/slash/types';
 import { buildSkillSlashCommands, mergeSlashCommands } from '@/common/chat/slash/mergeSlashCommands';
@@ -2153,13 +2153,8 @@ const SendBox: React.FC<{
               disabled={disabled}
               spellCheck={false}
               value={input}
-              placeholder={
-                isMobileCompact
-                  ? (placeholder ?? (bottomHint as string | undefined) ?? sendboxHint)
-                  : placeholder
-                    ? `${placeholder}  ${bottomHint ?? sendboxHint}`
-                    : ((bottomHint as string | undefined) ?? sendboxHint)
-              }
+              placeholder={placeholder ?? (typeof bottomHint === 'string' ? bottomHint : sendboxHint)}
+              aria-label={placeholder || sendboxHint}
               className={`${shouldUseHighlightOverlay ? 'sendbox-highlight-textarea ' : ''}ps-0 pe-0 !b-none focus:shadow-none m-0 !bg-transparent !focus:bg-transparent !hover:bg-transparent lh-[20px] !resize-none text-14px ${isMobile ? 'sendbox-input--mobile' : ''}`}
               data-testid='sendbox-input'
               style={{
@@ -2233,6 +2228,16 @@ const SendBox: React.FC<{
               </span>
             </div>
             <div className='sendbox-actions flex items-center gap-1'>
+              {!isMobile && placeholder && (
+                <Tooltip trigger={['hover', 'focus']} content={bottomHint || sendboxHint}>
+                  <Button
+                    type='text'
+                    shape='circle'
+                    aria-label={sendboxHint}
+                    icon={<Help theme='outline' size={16} />}
+                  />
+                </Tooltip>
+              )}
               {renderedRightTools}
               {renderedSpeechButton}
               {sendButtonPrefix}

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { activateRow } from '@/renderer/utils/ui/keyboardShortcuts';
 import { configService } from '@/common/config/configService';
 import type { Theme } from '@/common/theme/types';
 import { ipcBridge } from '@/common';
@@ -251,10 +252,13 @@ const CssThemeSettings: React.FC = () => {
   const themePreviewPalettes = useMemo(() => {
     const map = new Map<string, ThemePreviewPalette>();
     themes.forEach((cssTheme) => {
-      map.set(cssTheme.id, extractThemePreviewPalette(cssTheme.css || '', currentTheme === 'dark' ? 'dark' : 'light'));
+      map.set(
+        cssTheme.id,
+        extractThemePreviewPalette(cssTheme.css || '', cssTheme.appearance === 'dark' ? 'dark' : 'light')
+      );
     });
     return map;
-  }, [themes, currentTheme]);
+  }, [themes]);
 
   // Virtual "Follow System" card, third in the gallery (after Light and Dark).
   // Not part of BUILTIN_THEMES — it must never enter resolution/dedup/persistence.
@@ -455,7 +459,8 @@ const CssThemeSettings: React.FC = () => {
           const previewPalette =
             themePreviewPalettes.get(theme.id) ||
             fallbackThemePreviewPaletteByMode[currentTheme === 'dark' ? 'dark' : 'light'];
-          const cardStyle = theme.cover
+          const useCover = !theme.builtin && theme.cover;
+          const cardStyle = useCover
             ? {
                 backgroundImage: `url(${theme.cover})`,
                 backgroundSize: '100% 100%',
@@ -467,9 +472,13 @@ const CssThemeSettings: React.FC = () => {
           return (
             <div
               key={theme.id}
+              role='button'
+              tabIndex={0}
+              onKeyDown={activateRow}
+              aria-pressed={activeThemeId === theme.id}
               data-testid={`theme-card-${theme.id}`}
               data-active={activeThemeId === theme.id}
-              className={`relative cursor-pointer rounded-12px overflow-hidden border-2 transition-all duration-200 h-112px w-200px flex-shrink-0 ${activeThemeId === theme.id ? 'border-[var(--color-primary)]' : 'border-transparent hover:border-border-2'}`}
+              className={`relative cursor-pointer rounded-12px overflow-hidden border-2 transition-all duration-200 h-112px w-200px flex-shrink-0 ${activeThemeId === theme.id ? 'border-[var(--ui-accent)]' : 'border-transparent hover:border-border-2'}`}
               style={cardStyle}
               onClick={() => handleSelectTheme(theme)}
               onMouseEnter={() => setHoveredThemeId(theme.id)}
@@ -478,7 +487,7 @@ const CssThemeSettings: React.FC = () => {
               {theme.id === SYSTEM_THEME_ID ? (
                 <SystemThemePreview />
               ) : (
-                !theme.cover && <ThemeLayoutPreview palette={previewPalette} />
+                !useCover && <ThemeLayoutPreview palette={previewPalette} />
               )}
 
               {/* 底部渐变遮罩与名称、编辑按钮 / Bottom gradient overlay with name and edit button */}
@@ -497,8 +506,11 @@ const CssThemeSettings: React.FC = () => {
 
               {/* 选中标记 / Selected indicator */}
               {activeThemeId === theme.id && (
-                <div className='absolute top-8px end-8px'>
-                  <CheckOne theme='filled' size='20' fill='var(--color-primary)' />
+                <div
+                  className='absolute top-8px end-8px rounded-full flex'
+                  style={{ background: 'var(--ui-on-accent)' }}
+                >
+                  <CheckOne theme='filled' size='20' fill='var(--ui-accent)' />
                 </div>
               )}
             </div>

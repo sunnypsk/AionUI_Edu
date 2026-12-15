@@ -4,15 +4,17 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { activateRow } from '@/renderer/utils/ui/keyboardShortcuts';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Tooltip } from '@arco-design/web-react';
-import { ArrowCircleLeft, CloseOne, Moon, SettingTwo, SunOne } from '@icon-park/react';
+import { Button, Dropdown, Menu, Tooltip } from '@arco-design/web-react';
+import { ArrowCircleLeft, CloseOne, User, Moon, SettingTwo, SunOne } from '@icon-park/react';
 import classNames from 'classnames';
-import { iconColors } from '@renderer/styles/colors';
+
 import type { SiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
 
 interface SiderFooterProps {
+  username?: string;
   isMobile: boolean;
   isSettings: boolean;
   collapsed?: boolean;
@@ -25,6 +27,7 @@ interface SiderFooterProps {
 }
 
 const SiderFooter: React.FC<SiderFooterProps> = ({
+  username,
   isMobile,
   isSettings,
   collapsed = false,
@@ -54,7 +57,7 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
       style={{ lineHeight: 0 }}
     />
   );
-  const showThemeToggle = isSettings && !collapsed;
+  const showThemeToggle = !collapsed;
   const themeTooltip = theme === 'dark' ? t('settings.lightMode') : t('settings.darkMode');
 
   return (
@@ -62,6 +65,10 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
       <div className={classNames('flex', collapsed ? 'flex-col gap-2px' : 'items-center gap-2px')}>
         <Tooltip {...siderTooltipProps} content={isSettings ? t('common.back') : t('common.settings')} position='right'>
           <div
+            role='button'
+            tabIndex={0}
+            onKeyDown={activateRow}
+            aria-label={isSettings ? t('common.back') : t('common.settings')}
             onClick={onSettingsClick}
             className={classNames(
               'group h-34px flex items-center rd-0.5rem cursor-pointer transition-colors',
@@ -80,34 +87,39 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
           </div>
         </Tooltip>
         {showLogout && onLogoutClick && (
-          <Tooltip {...siderTooltipProps} content={t('settings.googleLogout')} position='right'>
-            <div
-              onClick={onLogoutClick}
-              className={classNames(
-                'h-32px flex items-center rd-0.5rem cursor-pointer transition-colors hover:bg-[rgba(var(--primary-6),0.14)] active:bg-fill-2',
-                collapsed ? 'w-full justify-center' : 'flex-1 min-w-0 justify-start gap-8px px-10px',
-                isMobile && 'sider-footer-btn-mobile'
-              )}
+          <Dropdown
+            trigger='click'
+            position='tl'
+            droplist={
+              <Menu
+                onClickMenuItem={(key) => {
+                  if (key === 'logout') onLogoutClick();
+                }}
+              >
+                <Menu.Item key='logout'>
+                  <CloseOne className='me-8px' />
+                  {t('settings.googleLogout')}
+                </Menu.Item>
+              </Menu>
+            }
+          >
+            <Button
+              className='min-w-0 flex-1 !inline-flex items-center justify-center gap-6px'
+              type='text'
+              icon={<User fill='currentColor' />}
+              aria-label={username || t('settings.webui.accountInfo')}
+              title={username}
             >
-              <span className='size-20px flex items-center justify-center shrink-0'>
-                <CloseOne
-                  theme='outline'
-                  size='16'
-                  fill={iconColors.primary}
-                  className='block leading-none'
-                  style={{ lineHeight: 0 }}
-                />
-              </span>
-              <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px truncate'>
-                {t('settings.googleLogout')}
-              </span>
-            </div>
-          </Tooltip>
+              {!collapsed && <span className='truncate'>{username || t('settings.webui.accountInfo')}</span>}
+            </Button>
+          </Dropdown>
         )}
-        {/* Theme toggle — lightweight icon button, only while inside Settings page (not in collapsed mode) */}
         {showThemeToggle && (
           <Tooltip {...siderTooltipProps} content={themeTooltip} position='right'>
             <div
+              role='button'
+              tabIndex={0}
+              onKeyDown={activateRow}
               onClick={onThemeToggle}
               data-testid='theme-toggle'
               className={classNames(

@@ -107,7 +107,7 @@ const GuidInputCard: React.FC<GuidInputCardProps> = ({
               borderWidth: '1px',
             }
           : {
-              boxShadow: isInputActive ? activeShadow : 'none',
+              boxShadow: isInputActive ? activeShadow : 'var(--ui-shadow)',
             }),
       }}
       {...dragHandlers}
@@ -118,12 +118,12 @@ const GuidInputCard: React.FC<GuidInputCardProps> = ({
         style={{
           transition: 'box-shadow 0.25s ease, border-color 0.25s ease',
           borderColor: isFileDragging ? 'rgb(var(--primary-3))' : borderColor,
-          boxShadow: isInputActive && !isFileDragging ? activeShadow : 'none',
         }}
       >
         <Input.TextArea
           ref={inputRef}
           autoSize={textareaAutoSize}
+          aria-label={placeholder}
           placeholder={placeholder}
           spellCheck={false}
           className={`text-14px focus:b-none rounded-xl !bg-transparent !b-none !resize-none !py-0 !pe-0 !ps-7px ${styles.lightPlaceholder}`}

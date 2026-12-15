@@ -140,7 +140,7 @@
       "description": "No se pudo iniciar AionCore. Pide al administrador que revise los registros del servidor. No elimines los datos existentes."
     }
   },
-  "fileAttach.addFiles": "Agregar archivos",
+  "fileAttach.addFiles": "Elegir del servidor",
   "fileAttach.myDevice": "Subir desde el dispositivo",
   "fileAttach.failed": "Error al subir",
   "fileAttach.uploading": "Subiendo...",

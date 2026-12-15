@@ -1,3 +1,5 @@
+import { Button, Checkbox, Input, Select } from '@arco-design/web-react';
+import { User, Lock, PreviewOpen, PreviewCloseOne } from '@icon-park/react';
 import loginLogo from '@renderer/assets/logos/brand/app.png';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -43,8 +45,7 @@ const LoginPage: React.FC = () => {
   const [message, setMessage] = useState<MessageState | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const usernameRef = useRef<HTMLInputElement | null>(null);
-  const passwordRef = useRef<HTMLInputElement | null>(null);
+  const usernameRef = useRef<React.ElementRef<typeof Input>>(null);
   const messageTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -123,8 +124,7 @@ const LoginPage: React.FC = () => {
     []
   );
 
-  const handleLanguageChange = useCallback((event: React.ChangeEvent<HTMLSelectElement>) => {
-    const nextLanguage = event.target.value;
+  const handleLanguageChange = useCallback((nextLanguage: string) => {
     changeLanguage(nextLanguage).catch((error: Error) => {
       console.error('Failed to change language:', error);
     });
@@ -193,28 +193,15 @@ const LoginPage: React.FC = () => {
 
   return (
     <div className='login-page'>
-      {/* <div className='login-page__background' aria-hidden='true'>
-        <div className='login-page__background-circle login-page__background-circle--lg' />
-        <div className='login-page__background-circle login-page__background-circle--md' />
-        <div className='login-page__background-circle login-page__background-circle--sm' />
-      </div> */}
-
       <div className='login-page__card'>
-        <label className='login-page__lang-select-wrapper' htmlFor='lang-select'>
-          <select
-            id='lang-select'
-            className='login-page__lang-select'
+        <div className='login-page__lang-select-wrapper'>
+          <Select
+            aria-label={t('login.languageToggle')}
             value={i18n.language}
             onChange={handleLanguageChange}
-          >
-            {supportedLanguages.map((lang) => (
-              <option key={lang.code} value={lang.code}>
-                {lang.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
+            options={supportedLanguages.map((lang) => ({ value: lang.code, label: lang.label }))}
+          />
+        </div>
         <div className='login-page__header'>
           <div className='login-page__logo'>
             <img src={loginLogo} alt={t('login.brand')} />
@@ -228,111 +215,56 @@ const LoginPage: React.FC = () => {
             <label className='login-page__label' htmlFor='username'>
               {t('login.username')}
             </label>
-            <div className='login-page__input-wrapper'>
-              <svg
-                className='login-page__input-icon'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                strokeWidth='2'
-                aria-hidden='true'
-              >
-                <path d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2' />
-                <circle cx='12' cy='7' r='4' />
-              </svg>
-              <input
-                ref={usernameRef}
-                id='username'
-                name='username'
-                className='login-page__input'
-                placeholder={t('login.usernamePlaceholder')}
-                autoComplete='username'
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                aria-required='true'
-              />
-            </div>
+            <Input
+              ref={usernameRef}
+              prefix={<User />}
+              id='username'
+              name='username'
+              placeholder={t('login.usernamePlaceholder')}
+              autoComplete='username'
+              aria-required='true'
+              value={username}
+              onChange={setUsername}
+            />
           </div>
-
           <div className='login-page__form-item'>
             <label className='login-page__label' htmlFor='password'>
               {t('login.password')}
             </label>
-            <div className='login-page__input-wrapper'>
-              <svg
-                className='login-page__input-icon'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                strokeWidth='2'
-                aria-hidden='true'
-              >
-                <rect x='3' y='11' width='18' height='11' rx='2' ry='2' />
-                <path d='M7 11V7a5 5 0 0 1 10 0v4' />
-              </svg>
-              <input
-                ref={passwordRef}
-                id='password'
-                name='password'
-                type={passwordVisible ? 'text' : 'password'}
-                className='login-page__input'
-                placeholder={t('login.passwordPlaceholder')}
-                autoComplete='current-password'
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                aria-required='true'
-              />
-              <button
-                type='button'
-                className='login-page__toggle-password'
-                onClick={() => setPasswordVisible((prev) => !prev)}
-                aria-label={passwordVisible ? t('login.hidePassword') : t('login.showPassword')}
-              >
-                <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
-                  {passwordVisible ? (
-                    <>
-                      <path d='M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24' />
-                      <line x1='1' y1='1' x2='23' y2='23' />
-                    </>
-                  ) : (
-                    <>
-                      <path d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z' />
-                      <circle cx='12' cy='12' r='3' />
-                    </>
-                  )}
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div className='login-page__checkbox'>
-            <input
-              type='checkbox'
-              id='remember-me'
-              checked={rememberMe}
-              onChange={(event) => setRememberMe(event.target.checked)}
-            />
-            <label htmlFor='remember-me'>{t('login.rememberMe')}</label>
-          </div>
-
-          <button type='submit' className='login-page__submit' disabled={loading}>
-            {loading && (
-              <svg className='login-page__spinner' viewBox='0 0 24 24' width='18' height='18'>
-                <circle
-                  cx='12'
-                  cy='12'
-                  r='10'
-                  stroke='currentColor'
-                  strokeWidth='3'
-                  fill='none'
-                  strokeDasharray='50'
-                  strokeDashoffset='25'
-                  strokeLinecap='round'
+            <Input
+              prefix={<Lock />}
+              id='password'
+              name='password'
+              type={passwordVisible ? 'text' : 'password'}
+              placeholder={t('login.passwordPlaceholder')}
+              autoComplete='current-password'
+              aria-required='true'
+              value={password}
+              onChange={setPassword}
+              suffix={
+                <Button
+                  type='text'
+                  shape='circle'
+                  icon={passwordVisible ? <PreviewCloseOne /> : <PreviewOpen />}
+                  onClick={() => setPasswordVisible((value) => !value)}
+                  aria-label={passwordVisible ? t('login.hidePassword') : t('login.showPassword')}
                 />
-              </svg>
-            )}
-            <span>{loading ? t('login.submitting') : t('login.submit')}</span>
-          </button>
+              }
+            />
+          </div>
+          <Checkbox checked={rememberMe} onChange={setRememberMe}>
+            {t('login.rememberMe')}
+          </Checkbox>
+          <Button
+            type='primary'
+            long
+            htmlType='submit'
+            className='login-page__submit'
+            disabled={loading}
+            loading={loading}
+          >
+            {loading ? t('login.submitting') : t('login.submit')}
+          </Button>
 
           <div
             role='alert'
@@ -344,13 +276,7 @@ const LoginPage: React.FC = () => {
           </div>
         </form>
 
-        <div className='login-page__footer'>
-          <div className='login-page__footer-content'>
-            <span>{t('login.footerPrimary')}</span>
-            <span className='login-page__footer-divider'>•</span>
-            <span>{t('login.footerSecondary')}</span>
-          </div>
-        </div>
+        <div className='login-page__footer'>{t('login.footerPrimary')}</div>
       </div>
     </div>
   );

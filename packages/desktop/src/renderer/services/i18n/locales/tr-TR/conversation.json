@@ -1,7 +1,7 @@
 {
   "welcome": {
-    "title": "Merhaba, bugünkü planın nedir?",
-    "placeholder": "Mesaj gönder, dosya yükle, klasör aç veya komutlar için / yaz...",
+    "title": "Bugün ne yapmak istersiniz?",
+    "placeholder": "Bir soru sorun veya dosyaları buraya bırakın…",
     "linkFolder": "Klasör Aç",
     "newConversation": "Yeni Sohbet",
     "selectModel": "Model Seç",
@@ -12,6 +12,8 @@
     "clearWorkspace": "Projeyi kaldır",
     "openFolder": "Klasör Aç",
     "none": "Hiçbiri",
+    "lesson": "Ders planla",
+    "lessonPrompt": "Öğrenme hedefleri, etkinlikler ve değerlendirme soruları içeren bir ders planla. Sınıf ve konu ",
     "quickActionsTitle": "AionUi neler yapabilir?",
     "quickActionFeedback": "Sorun Bildir",
     "quickActionStar": "Bizi beğendiniz mi? Yıldız verin!",

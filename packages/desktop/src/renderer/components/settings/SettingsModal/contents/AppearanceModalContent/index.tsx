@@ -6,6 +6,8 @@
 
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { Switch } from '@arco-design/web-react';
+import { useHomeBackground, setHomeBackground } from '@/renderer/utils/theme/homeBackground';
 import ScaleControl from '@/renderer/components/settings/ScaleControl';
 import CssThemeSettings from '@renderer/pages/settings/AppearanceSettings/CssThemeSettings';
 import AionScrollArea from '@/renderer/components/base/AionScrollArea';
@@ -33,7 +35,7 @@ const FONT_REGION_LABEL_KEY: Record<FontSizeKey, string> = {
  */
 const PreferenceRow: React.FC<{
   /** 标签文本 / Label text */
-  label: string;
+  label: React.ReactNode;
   /** 控件元素 / Control element */
   children: React.ReactNode;
 }> = ({ label, children }) => (
@@ -59,6 +61,7 @@ const PreferenceRow: React.FC<{
  */
 const AppearanceModalContent: React.FC = () => {
   const { t } = useTranslation();
+  const homeBackground = useHomeBackground();
   const viewMode = useSettingsViewMode();
   const isPageMode = viewMode === 'page';
   const { fontSizes, setFontSize, fontFamilies, setFontFamily, fontWeights, setFontWeight } = useThemeContext();
@@ -72,6 +75,10 @@ const AppearanceModalContent: React.FC = () => {
           <div className='px-16px md:px-24px lg:px-28px py-14px md:py-16px bg-2 rd-16px'>
             <div className='text-14px text-t-primary leading-22px mb-12px'>{t('settings.theme')}</div>
             <CssThemeSettings />
+            <div className='flex items-center justify-between gap-12px mt-16px text-14px text-t-primary'>
+              {t('settings.homeBackground')}
+              <Switch aria-label={t('settings.homeBackground')} checked={homeBackground} onChange={setHomeBackground} />
+            </div>
           </div>
 
           {/* 字体（字族 + 字号）/ Fonts (family + size) */}
@@ -79,13 +86,35 @@ const AppearanceModalContent: React.FC = () => {
             <div className='text-14px text-t-primary leading-22px mb-12px'>{t('settings.fonts')}</div>
             <div className='w-full flex flex-col divide-y divide-border-2'>
               {FONT_SIZE_KEYS.map((key) => (
-                <PreferenceRow key={key} label={t(FONT_REGION_LABEL_KEY[key])}>
-                  <div className='flex items-center gap-12px flex-wrap justify-end'>
-                    <FontFamilySelect
-                      value={fontFamilies[key]}
-                      onChange={(family) => void setFontFamily(key, family)}
-                    />
-                    <FontWeightSelect value={fontWeights[key]} onChange={(weight) => void setFontWeight(key, weight)} />
+                <PreferenceRow
+                  key={key}
+                  label={
+                    <span
+                      style={{
+                        fontSize: fontSizes[key],
+                        fontFamily: 'var(--' + (key === 'markdown' ? 'md' : key) + '-font-family, inherit)',
+                        fontWeight: 'var(--' + (key === 'markdown' ? 'md' : key) + '-font-weight, inherit)',
+                      }}
+                    >
+                      {t(FONT_REGION_LABEL_KEY[key])}
+                    </span>
+                  }
+                >
+                  <div className='flex items-end gap-12px flex-wrap justify-start md:justify-end'>
+                    <label className='flex flex-col gap-6px text-12px text-t-secondary'>
+                      {t('settings.fontFamilyLabel')}
+                      <FontFamilySelect
+                        value={fontFamilies[key]}
+                        onChange={(family) => void setFontFamily(key, family)}
+                      />
+                    </label>
+                    <label className='flex flex-col gap-6px text-12px text-t-secondary'>
+                      {t('settings.fontWeightLabel')}
+                      <FontWeightSelect
+                        value={fontWeights[key]}
+                        onChange={(weight) => void setFontWeight(key, weight)}
+                      />
+                    </label>
                     <FontSizeStepper
                       value={fontSizes[key]}
                       min={FONT_SIZE_SPECS[key].min}

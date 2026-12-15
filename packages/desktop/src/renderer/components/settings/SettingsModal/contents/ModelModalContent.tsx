@@ -383,7 +383,7 @@ const ModelModalContent: React.FC = () => {
       {isPageMode ? (
         <SettingsPageHeader
           data-testid='model-header'
-          title={t('settings.model')}
+          title={t('settings.modelProvider')}
           description={t('settings.modelDescription', {
             defaultValue: 'Configure LLM providers and API keys for use across all assistants.',
           })}
@@ -393,7 +393,7 @@ const ModelModalContent: React.FC = () => {
         /* Modal mode keeps its compact self-contained header. */
         <div className='flex-shrink-0 border-b border-[var(--color-border-2)] pb-12px mb-14px flex flex-col gap-10px'>
           <div className='flex items-center justify-between gap-8px flex-wrap'>
-            <div className='text-20px font-600 text-t-primary leading-34px'>{t('settings.model')}</div>
+            <div className='text-20px font-600 text-t-primary leading-34px'>{t('settings.modelProvider')}</div>
             <div className='flex items-center gap-8px flex-wrap'>{headerActions}</div>
           </div>
           {supportNote}

@@ -217,13 +217,16 @@ const MessageText: React.FC<{
 
   const copyButton = (
     <Tooltip content={t('common.copy', { defaultValue: 'Copy' })}>
-      <div
-        className='p-4px rd-4px cursor-pointer hover:bg-3 transition-colors opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'
+      <Button
+        type='text'
+        size={isMobile ? 'default' : 'small'}
+        className={styles.messageAction}
+        aria-label={t('common.copy')}
         onClick={handleCopy}
         style={{ lineHeight: 0 }}
       >
         <Copy theme='outline' size='16' fill={iconColors.secondary} />
-      </div>
+      </Button>
     </Tooltip>
   );
 
@@ -236,14 +239,17 @@ const MessageText: React.FC<{
   });
   const forkButton = showForkButton ? (
     <Tooltip content={t('messages.fork.action')}>
-      <div
-        className='p-4px rd-4px cursor-pointer hover:bg-3 transition-colors opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'
+      <Button
+        type='text'
+        size={isMobile ? 'default' : 'small'}
+        className={styles.messageAction}
         onClick={() => void forkConversation(message.msg_id ?? message.id)}
         style={{ lineHeight: 0 }}
+        aria-label={t('messages.fork.action')}
         data-testid='message-fork-button'
       >
         <ForkBranchIcon size={16} fill={iconColors.secondary} />
-      </div>
+      </Button>
     </Tooltip>
   ) : null;
 
@@ -255,7 +261,7 @@ const MessageText: React.FC<{
 
   return (
     <>
-      <div className={classNames('min-w-0 flex flex-col group', isUserMessage ? 'items-end' : 'items-start')}>
+      <div className={classNames('min-w-0 flex flex-col group', isUserMessage ? 'items-end w-full' : 'items-start')}>
         {cronMeta && <MessageCronBadge meta={cronMeta} />}
         {isTeammateMessage && displaySenderName && (
           <div className='flex items-center gap-6px mb-4px'>
@@ -424,12 +430,12 @@ const MessageText: React.FC<{
         {/* Keep timestamps visible at turn boundaries, including touch screens. */}
         {showCopyRow && (
           <div
-            className={classNames('h-32px flex items-center mt-4px gap-8px', {
+            className={classNames('flex items-center mt-2px gap-4px', {
               'flex-row-reverse': isUserMessage,
             })}
           >
-            {!isMobile && copyButton}
-            {!isMobile && forkButton}
+            {copyButton}
+            {forkButton}
             {typeof message.created_at === 'number' && Number.isFinite(message.created_at) && (
               <span className='text-12px text-t-secondary select-none' data-testid='message-time'>
                 {formatMessageTime(message.created_at)}

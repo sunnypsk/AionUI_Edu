@@ -197,6 +197,11 @@ describe('Codex settings layout', () => {
   });
   it('renders every section as a System-settings style card', async () => {
     const { container } = render(<AgentModalContent />);
+    const advanced = screen.getByText('settings.advancedSettings').closest('button')!;
+    expect(advanced.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('codex.updates.install')).toBeNull();
+    fireEvent.click(advanced);
+    expect(advanced.getAttribute('aria-expanded')).toBe('true');
     await waitFor(() => expect(screen.getByText('codex.settings.title')).toBeTruthy());
     const sections = Array.from(container.querySelectorAll('section[aria-labelledby]')).filter((el) =>
       [
@@ -218,6 +223,11 @@ describe('Codex settings layout', () => {
 
   it('uses only primary (one per section) or secondary Arco buttons, none full width', async () => {
     const { container } = render(<AgentModalContent />);
+    const advanced = screen.getByText('settings.advancedSettings').closest('button')!;
+    expect(advanced.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('codex.updates.install')).toBeNull();
+    fireEvent.click(advanced);
+    expect(advanced.getAttribute('aria-expanded')).toBe('true');
     await waitFor(() => expect(screen.getByText('codex.settings.title')).toBeTruthy());
     const buttons = Array.from(container.querySelectorAll('button.arco-btn'));
     expect(buttons.length).toBeGreaterThanOrEqual(7);
@@ -231,8 +241,8 @@ describe('Codex settings layout', () => {
     }
     const primaryLabels = Array.from(container.querySelectorAll('button.arco-btn-primary')).map((b) => b.textContent);
     expect(primaryLabels).toEqual([
-      'codex.updates.install',
       'common.save',
+      'codex.updates.install',
       'codex.catalog.updateInstall',
       'common.save',
       'codex.proxy.save',
@@ -241,6 +251,7 @@ describe('Codex settings layout', () => {
 
   it('right-aligns the Codex CLI save button and shows the translated Agents heading', async () => {
     render(<AgentModalContent />);
+    fireEvent.click(screen.getByText('settings.advancedSettings'));
     const save = (await screen.findAllByText('common.save'))[0];
     expect(save.closest('section')?.querySelector('.justify-end')).toBeTruthy();
     expect(screen.getByText('settings.agentsTitle')).toBeTruthy();

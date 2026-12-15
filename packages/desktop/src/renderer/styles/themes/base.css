@@ -175,3 +175,31 @@ body,
 [data-theme='dark'] *:hover::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.1);
 }
+
+/* Shared surfaces and controls use the active theme, including custom palettes. */
+:root {
+  --ui-accent: var(--aou-8);
+  --ui-on-accent: var(--bg-base);
+  --ui-subtle: color-mix(in srgb, var(--ui-accent) 8%, var(--bg-base));
+  --ui-line: color-mix(in srgb, var(--text-primary) 14%, transparent);
+  --ui-shadow: 0 4px 18px color-mix(in srgb, var(--aou-9) 6%, transparent);
+  --ui-radius: 14px;
+  --ui-control-radius: 9px;
+  --ui-heading: clamp(24px, 2.25vw, 29px);
+  --ui-target: 36px;
+  --ui-motion: 160ms;
+}
+@media (max-width: 768px), (pointer: coarse) {
+  :root {
+    --ui-target: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ui-motion: 0ms;
+  }
+}
+body :is(button, a, [tabindex], [role='link'], [role='button']):focus-visible {
+  outline: 2px solid var(--ui-accent) !important;
+  outline-offset: -2px;
+}

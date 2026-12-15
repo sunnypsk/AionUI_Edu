@@ -30,7 +30,7 @@
   letter-spacing: -0.02em;
 }
 .libraryTitle {
-  font-size: 28px;
+  font-size: var(--ui-heading);
   line-height: 1.3;
 }
 .librarySubtitle {
@@ -48,7 +48,7 @@
 }
 .library :global(.arco-btn-primary:not(:disabled)),
 .speechModal :global(.arco-btn-primary:not(:disabled)) {
-  background: var(--aou-8);
+  background: var(--ui-accent);
   color: var(--bg-base);
   border-color: transparent;
 }

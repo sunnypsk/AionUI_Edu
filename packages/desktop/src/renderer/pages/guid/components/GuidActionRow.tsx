@@ -59,6 +59,7 @@ const SubmenuSearchList: React.FC<{
 );
 
 type GuidActionRowProps = {
+  devicePicker?: React.RefObject<HTMLInputElement | null>;
   // File handling
   files: string[];
   /** Device uploads (browser input → managed dir): sent as `upload` refs. */
@@ -106,6 +107,7 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
   loading,
   isButtonDisabled,
   speechInputNode,
+  devicePicker,
   onSend,
 }) => {
   const { t } = useTranslation();
@@ -127,7 +129,8 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
   const showModeSwitch = dynamicModes.length > 0;
 
   // Browser file picker ref (WebUI only)
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const ownPicker = useRef<HTMLInputElement>(null);
+  const fileInputRef = devicePicker ?? ownPicker;
   const [uploading, setUploading] = useState(false);
 
   const handleLocalFileChange = useCallback(
@@ -311,6 +314,7 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
     activeMcpCount,
     isWebUI,
     openHostFilePicker,
+    fileInputRef,
     t,
   ]);
 
@@ -338,13 +342,13 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
         <>
           <Menu.Item key='file'>
             <div className='flex items-center gap-8px'>
-              <UploadOne theme='outline' size='16' fill={iconColors.secondary} style={{ lineHeight: 0 }} />
+              <FolderOpen theme='outline' size='16' fill={iconColors.secondary} style={{ lineHeight: 0 }} />
               <span>{t('common.fileAttach.addFiles')}</span>
             </div>
           </Menu.Item>
           <Menu.Item key='device'>
             <div className='flex items-center gap-8px'>
-              <UploadOne theme='outline' size='16' fill={iconColors.secondary} style={{ lineHeight: 0 }} />
+              <FolderUpload theme='outline' size='16' fill={iconColors.secondary} style={{ lineHeight: 0 }} />
               <span>{t('common.fileAttach.myDevice')}</span>
             </div>
           </Menu.Item>
@@ -460,6 +464,8 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
                 icon={<Plus theme='outline' size='14' strokeWidth={2} fill={iconColors.primary} />}
                 loading={uploading}
                 disabled={uploading}
+                aria-label={t('common.more')}
+                aria-expanded={isMobile ? isSheetOpen : isPlusDropdownOpen}
                 data-testid='file-upload-btn'
                 onClick={() => setIsSheetOpen(true)}
               />
@@ -473,7 +479,7 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
               )}
             </span>
           ) : (
-            <Dropdown trigger='hover' onVisibleChange={handlePlusDropdownVisibleChange} droplist={menuContent}>
+            <Dropdown trigger='click' onVisibleChange={handlePlusDropdownVisibleChange} droplist={menuContent}>
               <span className='flex items-center gap-4px cursor-pointer lh-[1]'>
                 <Button
                   type='secondary'
@@ -482,6 +488,8 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
                   icon={<Plus theme='outline' size='14' strokeWidth={2} fill={iconColors.primary} />}
                   loading={uploading}
                   disabled={uploading}
+                  aria-label={t('common.more')}
+                  aria-expanded={isMobile ? isSheetOpen : isPlusDropdownOpen}
                   data-testid='file-upload-btn'
                 />
                 {files.length > 0 && (
@@ -540,10 +548,11 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
           disabled={isButtonDisabled}
           className='send-button-custom'
           style={{
-            backgroundColor: isButtonDisabled ? undefined : '#000000',
-            borderColor: isButtonDisabled ? undefined : '#000000',
+            backgroundColor: isButtonDisabled ? undefined : 'var(--ui-accent)',
+            borderColor: 'transparent',
           }}
-          icon={<ArrowUp theme='filled' size='14' fill='white' strokeWidth={5} />}
+          aria-label={t('common.send')}
+          icon={<ArrowUp theme='filled' size='14' fill='var(--ui-on-accent)' strokeWidth={5} />}
           onClick={onSend}
           data-testid='guid-send-btn'
         />

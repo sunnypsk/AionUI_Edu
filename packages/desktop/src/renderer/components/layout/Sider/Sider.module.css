@@ -51,3 +51,47 @@
 :global(.group):hover .pinnedTextSlot {
   padding-inline-end: 18px;
 }
+
+.navigation [role='link'],
+.navigation :global(.chat-history__item),
+.navigation :global(.conversation-search-trigger-full),
+.navigation [aria-pressed],
+.navigation .newChatTrigger {
+  min-height: var(--ui-target);
+  box-sizing: border-box;
+}
+.navigation .newChatTrigger {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  border-radius: var(--ui-control-radius);
+  margin-block: 5px;
+}
+.navigation .newChatTrigger span {
+  color: inherit;
+  background: transparent;
+  border-color: transparent;
+}
+.navigation .newChatTrigger:hover {
+  background: var(--aou-7);
+}
+.navigation [aria-current='page'] {
+  background: var(--bg-base) !important;
+  box-shadow: var(--ui-shadow);
+}
+.navigation :global(.chat-history__item:focus-within) :global(.sider-action-btn),
+.navigation :global(.chat-history__item:focus-within) > div:last-child {
+  display: flex;
+}
+.navigation :global(.sider-section-title) {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+@media (max-width: 768px) {
+  .navigation :global(.sider-action-btn) {
+    width: 32px;
+    height: 40px;
+  }
+  .navigation :global(.chat-history__item) {
+    padding-inline-end: 42px;
+  }
+}

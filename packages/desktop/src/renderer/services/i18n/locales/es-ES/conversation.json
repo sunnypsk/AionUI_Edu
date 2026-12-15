@@ -1,7 +1,7 @@
 {
   "welcome": {
-    "title": "Hola, ¿qué tienes planeado hoy?",
-    "placeholder": "Envía un mensaje, sube archivos, abre una carpeta, crea una tarea programada o escribe / para ver los comandos...",
+    "title": "¿En qué quieres trabajar hoy?",
+    "placeholder": "Haz una pregunta o suelta archivos aquí…",
     "linkFolder": "Abrir carpeta",
     "newConversation": "Nuevo chat",
     "selectModel": "Seleccionar modelo",
@@ -12,6 +12,8 @@
     "clearWorkspace": "Quitar proyecto",
     "openFolder": "Abrir carpeta",
     "none": "Ninguno",
+    "lesson": "Preparar clase",
+    "lessonPrompt": "Prepara una clase con objetivos, actividades y preguntas de evaluación. El curso y el tema son ",
     "quickActionsTitle": "¿Qué puede hacer AionUi?",
     "quickActionFeedback": "Reportar problema",
     "quickActionStar": "¿Te gusta? ¡Danos una estrella!",

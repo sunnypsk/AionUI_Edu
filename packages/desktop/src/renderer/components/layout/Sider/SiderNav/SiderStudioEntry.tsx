@@ -1,3 +1,4 @@
+import { activateRow } from '@/renderer/utils/ui/keyboardShortcuts';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tooltip } from '@arco-design/web-react';
@@ -28,12 +29,15 @@ const SiderStudioEntry: React.FC<SiderStudioEntryProps> = ({
     return (
       <Tooltip {...siderTooltipProps} content={label} position='right'>
         <div
-          role='link'
-          aria-label={label}
           className={classNames(
             'w-full h-34px flex items-center justify-center cursor-pointer transition-colors rd-8px text-t-primary',
             isActive ? 'bg-fill-3' : 'hover:bg-fill-3 active:bg-fill-4'
           )}
+          role='link'
+          aria-label={label}
+          aria-current={isActive ? 'page' : undefined}
+          tabIndex={0}
+          onKeyDown={activateRow}
           onClick={onClick}
         >
           <Headset theme='outline' size='18' fill='currentColor' className='block leading-none shrink-0' />
@@ -44,12 +48,16 @@ const SiderStudioEntry: React.FC<SiderStudioEntryProps> = ({
 
   return (
     <div
-      role='link'
       className={classNames(
         'box-border h-34px w-full flex items-center justify-start gap-8px ps-10px pe-8px rd-0.5rem cursor-pointer shrink-0 transition-all text-t-primary',
         isMobile && 'sider-action-btn-mobile',
         isActive ? 'bg-fill-3' : 'hover:bg-fill-3 active:bg-fill-4'
       )}
+      role='link'
+      aria-label={label}
+      aria-current={isActive ? 'page' : undefined}
+      tabIndex={0}
+      onKeyDown={activateRow}
       onClick={onClick}
     >
       <span className='size-22px flex items-center justify-center shrink-0 text-t-primary'>

@@ -1,51 +1,36 @@
-/* Settings mobile top nav */
-@media (max-width: 767px) {
-  .settings-mobile-top-nav {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    padding-top: 14px;
-    padding-bottom: 10px;
-    margin-bottom: 12px;
-  }
-
-  .settings-mobile-top-nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .settings-mobile-top-nav__item {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 36px;
-    padding: 0 12px;
-    border-radius: 999px;
-    border: 1px solid var(--border-base);
-    background: var(--bg-1);
-    color: var(--text-secondary);
-    font-size: 14px;
-    line-height: 20px;
-  }
-
-  .settings-mobile-top-nav__item--active {
-    background: var(--bg-active);
-    color: var(--text-primary);
-    border-color: var(--border-base);
-  }
-
-  .settings-mobile-top-nav__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 0;
-  }
-
-  .settings-mobile-top-nav__label {
-    white-space: nowrap;
-    font-weight: 500;
-  }
+/* Mobile category list stays within the viewport even with long translations. */
+.settings-mobile-top-nav {
+  padding-block: 12px 0;
+}
+.settings-mobile-top-nav .arco-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-start;
+  color: var(--text-primary);
+  border-radius: var(--ui-control-radius);
+  height: auto;
+  min-height: 44px;
+  white-space: normal;
+  text-align: start;
+}
+.settings-mobile-list {
+  display: grid;
+  margin-top: 8px;
+  padding: 6px;
+  background: var(--bg-base);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+}
+.settings-page-content section[aria-labelledby] {
+  background: var(--bg-base);
+  box-shadow: inset 0 0 0 1px var(--ui-line);
+}
+.settings-page-content .arco-btn-primary:not(:disabled) {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  border-radius: var(--ui-control-radius);
+}
+.settings-page-content .arco-btn-primary:not(:disabled):hover {
+  background: var(--aou-7);
 }

@@ -70,3 +70,12 @@ export const isPrimaryApplicationShortcut = (
 
   return event.key.toLowerCase() === key.toLowerCase() && !isShortcutBlockedByTarget(event, targetGuard);
 };
+
+/** Activate a focusable row without handling keys from buttons nested inside it. */
+export function activateRow(event: import('react').KeyboardEvent<HTMLElement>) {
+  if (event.target !== event.currentTarget || event.repeat || event.defaultPrevented) return;
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    event.currentTarget.click();
+  }
+}

@@ -141,8 +141,8 @@
       "description": "AionCore başlatılamadı. Sunucu yöneticisinden günlükleri incelemesini isteyin. Mevcut verileri silmeyin."
     }
   },
-  "fileAttach.addFiles": "Dosya ekle",
-  "fileAttach.myDevice": "Cihazım",
+  "fileAttach.addFiles": "Sunucudan seç",
+  "fileAttach.myDevice": "Cihazdan yükle",
   "fileAttach.failed": "Yükleme başarısız",
   "fileAttach.uploading": "Yükleniyor...",
   "fileAttach.uploadSuccess": "Yükleme başarılı",

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { activateRow } from '@/renderer/utils/ui/keyboardShortcuts';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tooltip } from '@arco-design/web-react';
@@ -36,6 +37,11 @@ const SiderScheduledEntry: React.FC<SiderScheduledEntryProps> = ({
             'w-full h-34px flex items-center justify-center cursor-pointer transition-colors rd-8px text-t-primary',
             isActive ? 'bg-fill-3' : 'hover:bg-fill-3 active:bg-fill-4'
           )}
+          role='link'
+          aria-label={t('cron.scheduledTasks')}
+          aria-current={isActive ? 'page' : undefined}
+          tabIndex={0}
+          onKeyDown={activateRow}
           onClick={onClick}
         >
           <AlarmClock
@@ -58,6 +64,11 @@ const SiderScheduledEntry: React.FC<SiderScheduledEntryProps> = ({
           isMobile && 'sider-action-btn-mobile',
           isActive ? 'bg-fill-3' : 'hover:bg-fill-3 active:bg-fill-4'
         )}
+        role='link'
+        aria-label={t('cron.scheduledTasks')}
+        aria-current={isActive ? 'page' : undefined}
+        tabIndex={0}
+        onKeyDown={activateRow}
         onClick={onClick}
       >
         <span className='size-22px flex items-center justify-center shrink-0 text-t-primary'>

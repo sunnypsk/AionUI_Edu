@@ -142,8 +142,8 @@
       "description": "Не удалось запустить AionCore. Попросите администратора проверить журналы сервера. Не удаляйте существующие данные."
     }
   },
-  "fileAttach.addFiles": "Добавить файлы",
-  "fileAttach.myDevice": "Моё устройство",
+  "fileAttach.addFiles": "Выбрать на сервере",
+  "fileAttach.myDevice": "Загрузить с устройства",
   "fileAttach.failed": "Ошибка загрузки",
   "fileAttach.uploading": "Загрузка...",
   "fileAttach.uploadSuccess": "Загружено успешно",

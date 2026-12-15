@@ -13,6 +13,7 @@ import { iconColors } from '@/renderer/styles/colors';
 import { isElectronDesktop } from '@/renderer/utils/platform';
 import { FileService } from '@/renderer/services/FileService';
 import type { FileMetadata } from '@/renderer/services/FileService';
+import { activateRow } from '@/renderer/utils/ui/keyboardShortcuts';
 import { emitter } from '@/renderer/utils/emitter';
 import React, { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -37,6 +38,9 @@ const MenuItem: React.FC<{
 }> = ({ icon, label, description, suffix, onClick, className = '', title }) => (
   <div
     className={`flex items-center gap-10px px-12px py-9px rounded-8px cursor-pointer hover:bg-fill-2 transition-colors text-14px text-t-primary select-none ${className}`}
+    role={onClick ? 'button' : undefined}
+    tabIndex={onClick ? 0 : undefined}
+    onKeyDown={onClick ? activateRow : undefined}
     onClick={onClick}
     title={title}
   >
@@ -144,6 +148,8 @@ const FileAttachButton: React.FC<FileAttachButtonProps> = ({
         shape='circle'
         icon={plusIcon}
         onClick={openFileSelector}
+        aria-label={t('common.more')}
+        aria-expanded={open}
         data-testid='aionrs-attach-folder-btn'
       />
     );
@@ -322,6 +328,8 @@ const FileAttachButton: React.FC<FileAttachButtonProps> = ({
           icon={plusIcon}
           loading={uploading}
           disabled={uploading}
+          aria-label={t('common.more')}
+          aria-expanded={open}
           data-testid='aionrs-attach-folder-btn'
         />
       </Trigger>

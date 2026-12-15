@@ -1,7 +1,7 @@
 {
   "welcome": {
-    "title": "Bonjour, quel est votre plan pour aujourd'hui ?",
-    "placeholder": "Envoyez un message, téléversez des fichiers, ouvrez un dossier, créez une tâche planifiée ou tapez / pour les commandes...",
+    "title": "Sur quoi souhaitez-vous travailler ?",
+    "placeholder": "Posez une question ou déposez vos fichiers ici…",
     "linkFolder": "Ouvrir un dossier",
     "newConversation": "Nouveau chat",
     "selectModel": "Sélectionner un modèle",
@@ -12,6 +12,8 @@
     "clearWorkspace": "Retirer le dossier",
     "openFolder": "Ouvrir un dossier",
     "none": "Aucun",
+    "lesson": "Préparer un cours",
+    "lessonPrompt": "Prépare un cours avec des objectifs, des activités et des questions d’évaluation. Le niveau et le sujet sont ",
     "quickActionsTitle": "Que peut faire AionUi ?",
     "quickActionFeedback": "Des retours ou suggestions ?",
     "quickActionStar": "Vous aimez ? Donnez-nous une étoile !",

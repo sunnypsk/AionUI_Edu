@@ -1,7 +1,7 @@
 {
   "welcome": {
-    "title": "안녕하세요, 오늘의 계획은 무엇인가요?",
-    "placeholder": "메시지 전송, 파일 업로드, 폴더 열기, 예약 작업 만들기 또는 / 로 명령 호출...",
+    "title": "오늘은 무엇을 해 볼까요?",
+    "placeholder": "질문을 입력하거나 파일을 놓으세요…",
     "linkFolder": "폴더 열기",
     "newConversation": "새 채팅",
     "selectModel": "모델 선택",
@@ -12,6 +12,8 @@
     "clearWorkspace": "프로젝트 제거",
     "openFolder": "폴더 열기",
     "none": "없음",
+    "lesson": "수업 준비",
+    "lessonPrompt": "학습 목표, 수업 활동, 평가 문항을 포함한 수업 자료를 만들어 주세요. 학년과 주제는 ",
     "quickActionsTitle": "AionUi로 무엇을 할 수 있나요?",
     "quickActionFeedback": "문제 보고",
     "quickActionStar": "마음에 드시나요? 별을 주세요!",

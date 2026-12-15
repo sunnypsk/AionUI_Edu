@@ -1,7 +1,7 @@
 {
   "welcome": {
-    "title": "Hallo, was hast du heute vor?",
-    "placeholder": "Nachricht senden, Dateien hochladen, Ordner öffnen, eine geplante Aufgabe erstellen oder / für Befehle eingeben...",
+    "title": "Woran möchtest du heute arbeiten?",
+    "placeholder": "Frage stellen oder Dateien hier ablegen…",
     "linkFolder": "Ordner öffnen",
     "newConversation": "Neuer Chat",
     "selectModel": "Modell auswählen",
@@ -12,6 +12,8 @@
     "clearWorkspace": "Ordner entfernen",
     "openFolder": "Ordner öffnen",
     "none": "Keiner",
+    "lesson": "Unterricht planen",
+    "lessonPrompt": "Erstelle einen Unterrichtsplan mit Lernzielen, Aktivitäten und Prüfungsfragen. Klassenstufe und Thema sind ",
     "quickActionsTitle": "Was kann AionUi?",
     "quickActionFeedback": "Feedback oder Vorschläge?",
     "quickActionStar": "Gefällt dir AionUi? Gib uns einen Stern!",

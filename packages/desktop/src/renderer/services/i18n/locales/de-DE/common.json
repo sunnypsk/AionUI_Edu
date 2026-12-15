@@ -140,8 +140,8 @@
       "description": "AionCore konnte nicht gestartet werden. Bitten Sie die Administration, die Serverprotokolle zu prüfen. Löschen Sie keine vorhandenen Daten."
     }
   },
-  "fileAttach.addFiles": "Dateien hinzufügen",
-  "fileAttach.myDevice": "Mein Gerät",
+  "fileAttach.addFiles": "Vom Server wählen",
+  "fileAttach.myDevice": "Vom Gerät hochladen",
   "fileAttach.failed": "Hochladen fehlgeschlagen",
   "fileAttach.uploading": "Wird hochgeladen...",
   "fileAttach.uploadSuccess": "Erfolgreich hochgeladen",

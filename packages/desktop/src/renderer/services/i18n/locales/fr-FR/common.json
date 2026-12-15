@@ -141,8 +141,8 @@
       "description": "AionCore n’a pas pu démarrer. Demandez à l’administrateur de vérifier les journaux du serveur. Ne supprimez pas les données existantes."
     }
   },
-  "fileAttach.addFiles": "Ajouter des fichiers",
-  "fileAttach.myDevice": "Mon appareil",
+  "fileAttach.addFiles": "Choisir sur le serveur",
+  "fileAttach.myDevice": "Importer depuis cet appareil",
   "fileAttach.failed": "Échec du téléversement",
   "fileAttach.uploading": "Téléversement...",
   "fileAttach.uploadSuccess": "Téléversement réussi",

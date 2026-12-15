@@ -29,7 +29,7 @@ describe('Titlebar workspace toggle', () => {
   it('renders the workspace toggle as the last toolbar action without report or window controls', () => {
     render(<Titlebar workspaceAvailable />);
 
-    const workspace = screen.getByRole('button', { name: 'common.expandMore' });
+    const workspace = screen.getByRole('button', { name: 'conversation.history.projectsSection' });
 
     expect(workspace.nextElementSibling).toBeNull();
     expect(screen.queryByRole('button', { name: 'conversation.welcome.quickActionFeedback' })).not.toBeInTheDocument();
@@ -42,13 +42,16 @@ describe('Titlebar workspace toggle', () => {
       window.dispatchEvent(new CustomEvent(WORKSPACE_STATE_EVENT, { detail: { collapsed: false } }));
     });
 
-    expect(screen.getByRole('button', { name: 'common.collapse' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'conversation.history.projectsSection' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
   });
 
   it('omits the workspace toggle when no workspace is available', () => {
     render(<Titlebar workspaceAvailable={false} />);
 
-    expect(screen.queryByRole('button', { name: 'common.expandMore' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'conversation.history.projectsSection' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'common.collapse' })).not.toBeInTheDocument();
   });
 });

@@ -69,15 +69,19 @@ describe('Sider navigation', () => {
     expect(await screen.findByRole('link', { name: 'Audio Studio' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it.each([false, true])('omits assistants, scheduled tasks, and teams with collapsed=%s', async (collapsed) => {
-    render(<Sider collapsed={collapsed} />);
+  it.each([false, true])(
+    'keeps scheduled tasks and omits assistants and teams with collapsed=%s',
+    async (collapsed) => {
+      render(<Sider collapsed={collapsed} />);
 
-    await screen.findByText('Conversation history');
+      await screen.findByText('Conversation history');
 
-    expect(screen.queryByText('Assistants')).not.toBeInTheDocument();
-    expect(screen.queryByText('Scheduled tasks')).not.toBeInTheDocument();
-    expect(screen.queryByText('Teams')).not.toBeInTheDocument();
-  });
+      expect(screen.queryByText('Assistants')).not.toBeInTheDocument();
+      expect(screen.getByText('Scheduled tasks')).toBeInTheDocument();
+      expect(screen.getByText('Search')).toBeInTheDocument();
+      expect(screen.queryByText('Teams')).not.toBeInTheDocument();
+    }
+  );
 
   it('keeps mobile search, new chat, and conversation history accessible', async () => {
     layout.isMobile = true;

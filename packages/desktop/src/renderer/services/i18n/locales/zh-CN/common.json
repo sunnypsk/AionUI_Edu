@@ -141,8 +141,8 @@
       "description": "AionCore 无法启动。请管理员检查服务器日志，切勿删除现有数据。"
     }
   },
-  "fileAttach.addFiles": "添加文件",
-  "fileAttach.myDevice": "从设备上传",
+  "fileAttach.addFiles": "从服务器选择",
+  "fileAttach.myDevice": "从本机上传",
   "fileAttach.failed": "上传失败",
   "fileAttach.uploading": "上传中...",
   "fileAttach.uploadSuccess": "上传成功",

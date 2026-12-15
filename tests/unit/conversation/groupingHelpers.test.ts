@@ -21,6 +21,19 @@ const conversation = (id: string, extra: TChatConversation['extra'], modified_at
   }) as TChatConversation;
 
 describe('buildGroupedHistory', () => {
+  it('groups unpinned chats by local calendar date and preserves newest first', () => {
+    const date = new Date();
+    const daysAgo = (days: number) =>
+      new Date(date.getFullYear(), date.getMonth(), date.getDate() - days, 12).getTime();
+    const result = buildGroupedHistory(
+      [9, 0, 3, 1, 2].map((day) => conversation(String(day), { backend: 'codex' }, daysAgo(day))),
+      t
+    );
+    expect(result.timelineSections.map((section) => section.timeline)).toEqual(
+      ['today', 'yesterday', 'recent7Days', 'earlier'].map((name) => 'conversation.history.' + name)
+    );
+    expect(result.timelineSections[2].items.map((item) => item.conversation?.id)).toEqual(['2', '3']);
+  });
   it('keeps scheduled-task conversations in the regular conversation timeline', () => {
     const result = buildGroupedHistory(
       [conversation('cron-conversation', { backend: 'aioncore', cron_job_id: 'job-1' }, 100)],

@@ -141,8 +141,8 @@
       "description": "AionCore 無法啟動。請管理員檢查伺服器日誌，切勿刪除現有資料。"
     }
   },
-  "fileAttach.addFiles": "新增檔案",
-  "fileAttach.myDevice": "我的裝置",
+  "fileAttach.addFiles": "從伺服器選取",
+  "fileAttach.myDevice": "從本機上傳",
   "fileAttach.failed": "上傳失敗",
   "fileAttach.uploading": "上傳中...",
   "fileAttach.uploadSuccess": "上傳成功",

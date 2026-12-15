@@ -18,9 +18,9 @@ import type { TChatConversation } from '@/common/config/storage';
 export const diffDay = (time1: number, time2: number): number => {
   const date1 = new Date(time1);
   const date2 = new Date(time2);
-  const ymd1 = new Date(date1.getFullYear(), date1.getMonth(), date1.getDate());
-  const ymd2 = new Date(date2.getFullYear(), date2.getMonth(), date2.getDate());
-  const diff = Math.abs(ymd2.getTime() - ymd1.getTime());
+  const ymd1 = Date.UTC(date1.getFullYear(), date1.getMonth(), date1.getDate());
+  const ymd2 = Date.UTC(date2.getFullYear(), date2.getMonth(), date2.getDate());
+  const diff = Math.abs(ymd2 - ymd1);
   return diff / (1000 * 60 * 60 * 24);
 };
 

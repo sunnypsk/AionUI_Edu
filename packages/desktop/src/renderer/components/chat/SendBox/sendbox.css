@@ -11,7 +11,6 @@
   padding: 0 !important;
   border-radius: 50% !important;
   box-shadow: none !important;
-  outline: none !important;
   flex: 0 0 32px !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -32,9 +31,9 @@
 
 .send-button-custom--enabled,
 .send-button-custom--enabled.arco-btn {
-  background-color: rgb(var(--primary-6)) !important;
-  border-color: rgb(var(--primary-6)) !important;
-  color: var(--text-white) !important;
+  background-color: var(--ui-accent) !important;
+  border-color: var(--ui-accent) !important;
+  color: var(--ui-on-accent) !important;
 }
 
 .send-button-custom--enabled:not(:disabled):hover,
@@ -45,9 +44,9 @@
 .send-button-custom--enabled.arco-btn:not(:disabled):focus,
 .send-button-custom--enabled:not(:disabled):focus-visible,
 .send-button-custom--enabled.arco-btn:not(:disabled):focus-visible {
-  background-color: rgb(var(--primary-7)) !important;
-  border-color: rgb(var(--primary-7)) !important;
-  color: var(--text-white) !important;
+  background-color: var(--aou-7) !important;
+  border-color: var(--aou-7) !important;
+  color: var(--ui-on-accent) !important;
 }
 
 /* Send button disabled state - keep it synchronized with the draft action. */
@@ -131,9 +130,9 @@
 .sendbox-draft-tool-action--enabled,
 .sendbox-draft-tool-action--enabled.arco-btn,
 .sendbox-draft-tool-action--enabled.arco-btn-secondary {
-  background-color: rgb(var(--primary-6)) !important;
-  border-color: rgb(var(--primary-6)) !important;
-  color: var(--text-white) !important;
+  background-color: var(--ui-accent) !important;
+  border-color: var(--ui-accent) !important;
+  color: var(--ui-on-accent) !important;
 }
 
 .sendbox-draft-tool-action--enabled:not(:disabled):hover,
@@ -144,9 +143,9 @@
 .sendbox-draft-tool-action--enabled.arco-btn:not(:disabled):focus,
 .sendbox-draft-tool-action--enabled:not(:disabled):focus-visible,
 .sendbox-draft-tool-action--enabled.arco-btn:not(:disabled):focus-visible {
-  background-color: rgb(var(--primary-7)) !important;
-  border-color: rgb(var(--primary-7)) !important;
-  color: var(--text-white) !important;
+  background-color: var(--aou-7) !important;
+  border-color: var(--aou-7) !important;
+  color: var(--ui-on-accent) !important;
 }
 
 .sendbox-draft-tool-action--disabled,
@@ -706,4 +705,18 @@ span:has(.send-button-custom) {
   background: transparent !important;
   border-radius: 50% !important;
   box-shadow: none !important;
+}
+
+@media (max-width: 768px) {
+  .send-button-custom.arco-btn,
+  .sendbox-send-tooltip-anchor,
+  .sendbox-draft-tooltip-anchor,
+  .sendbox-draft-tool-action.arco-btn,
+  .sendbox-left-tool-group .arco-btn-shape-circle,
+  .sendbox-actions .arco-btn-shape-circle {
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    flex-basis: 44px !important;
+  }
 }

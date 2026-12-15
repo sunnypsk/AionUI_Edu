@@ -96,3 +96,20 @@
     max-height: min(360px, 50dvh);
   }
 }
+
+.messageAction:global(.arco-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--ui-control-radius);
+  color: var(--text-secondary);
+}
+@media (max-width: 767px) {
+  .messageAction:global(.arco-btn) {
+    height: 44px;
+    width: 44px;
+  }
+}

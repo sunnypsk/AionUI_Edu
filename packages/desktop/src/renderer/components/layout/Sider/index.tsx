@@ -7,7 +7,7 @@ import { useAuth } from '@renderer/hooks/context/AuthContext';
 import { useLayoutContext } from '@renderer/hooks/context/LayoutContext';
 import { blurActiveElement } from '@renderer/utils/ui/focus';
 import { useThemeContext } from '@renderer/hooks/context/ThemeContext';
-import { SiderToolbar, SiderSearchEntry, SiderStudioEntry } from './SiderNav';
+import { SiderToolbar, SiderSearchEntry, SiderStudioEntry, SiderScheduledEntry } from './SiderNav';
 import SiderFooter from './SiderFooter';
 import siderStyles from './Sider.module.css';
 
@@ -27,7 +27,7 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
 
   const navigate = useNavigate();
   const { closePreview, clearPreviewForScope } = usePreviewContext();
-  const { logout, status } = useAuth();
+  const { logout, status, user } = useAuth();
   const { theme, setTheme } = useThemeContext();
   const [isBatchMode, setIsBatchMode] = useState(false);
   const isSettings = pathname.startsWith('/settings');
@@ -72,11 +72,11 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
     }
   };
 
-  const handleStudioClick = () => {
+  const openTool = (path: '/audio' | '/scheduled') => {
     cleanupSiderTooltips();
     blurActiveElement();
     setIsBatchMode(false);
-    Promise.resolve(navigate('/audio')).catch((error) => {
+    Promise.resolve(navigate(path)).catch((error) => {
       console.error('Navigation failed:', error);
     });
     if (onSessionClick) {
@@ -157,7 +157,7 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
   };
 
   return (
-    <div className='size-full flex flex-col'>
+    <div inert={collapsed} className='size-full flex flex-col'>
       {/* Main content area */}
       <div className='flex-1 min-h-0 overflow-hidden'>
         {isSettings ? (
@@ -165,7 +165,7 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
             <SettingsSider collapsed={collapsed} tooltipEnabled={tooltipEnabled} />
           </Suspense>
         ) : (
-          <div className='size-full flex flex-col gap-2px'>
+          <div className={classNames('size-full flex flex-col gap-2px', siderStyles.navigation)}>
             <SiderToolbar
               isMobile={isMobile}
               isBatchMode={isBatchMode}
@@ -174,24 +174,27 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
               onNewChat={handleNewChat}
               onToggleBatchMode={() => setIsBatchMode((prev) => !prev)}
             />
+            <SiderSearchEntry
+              isMobile={isMobile}
+              collapsed={collapsed}
+              siderTooltipProps={siderTooltipProps}
+              onConversationSelect={handleConversationSelect}
+              onSessionClick={onSessionClick}
+            />
             <SiderStudioEntry
               isMobile={isMobile}
               isActive={pathname.startsWith('/audio')}
               collapsed={collapsed}
               siderTooltipProps={siderTooltipProps}
-              onClick={handleStudioClick}
+              onClick={() => openTool('/audio')}
             />
-            {/* Search entry — desktop moves this into the titlebar toolbar;
-                mobile keeps it here in the sidebar. */}
-            {isMobile && (
-              <SiderSearchEntry
-                isMobile={isMobile}
-                collapsed={collapsed}
-                siderTooltipProps={siderTooltipProps}
-                onConversationSelect={handleConversationSelect}
-                onSessionClick={onSessionClick}
-              />
-            )}
+            <SiderScheduledEntry
+              isMobile={isMobile}
+              isActive={pathname.startsWith('/scheduled')}
+              collapsed={collapsed}
+              siderTooltipProps={siderTooltipProps}
+              onClick={() => openTool('/scheduled')}
+            />
             {/* Divider between fixed top nav and scrollable content area */}
             <div
               className={classNames(
@@ -210,6 +213,7 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
       </div>
       {/* Footer */}
       <SiderFooter
+        username={user?.username}
         isMobile={isMobile}
         isSettings={isSettings}
         collapsed={collapsed}

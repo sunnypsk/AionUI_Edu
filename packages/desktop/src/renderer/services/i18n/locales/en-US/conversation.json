@@ -1,7 +1,7 @@
 {
   "welcome": {
-    "title": "Hi, what's your plan for today?",
-    "placeholder": "Send a message, upload files, open a folder, create a scheduled task, or type / for commands...",
+    "title": "What would you like to work on?",
+    "placeholder": "Ask a question or drop files here…",
     "linkFolder": "Open Folder",
     "newConversation": "New Chat",
     "selectModel": "Select Model",
@@ -12,6 +12,8 @@
     "clearWorkspace": "Remove project",
     "openFolder": "Open Folder",
     "none": "None",
+    "lesson": "Plan a lesson",
+    "lessonPrompt": "Help me plan a lesson with learning goals, classroom activities and assessment questions. The grade and topic are ",
     "quickActionsTitle": "What can AionUi do?",
     "quickActionFeedback": "Report Issue",
     "quickActionStar": "Like us? Give us a star!",

@@ -225,6 +225,17 @@
   flex-direction: column;
   gap: 8px;
 }
+.banners > * {
+  flex: 0 0 auto;
+  overflow-wrap: anywhere;
+}
+.banners .toolStatus {
+  min-height: var(--ui-target);
+  height: auto;
+  white-space: normal;
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--warning) 10%, var(--bg-base));
+}
 .banners:empty {
   display: none;
 }
@@ -460,6 +471,7 @@
   }
 }
 .page {
+  color: var(--text-primary);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -469,6 +481,13 @@
   box-sizing: border-box;
   overflow: auto;
   background: var(--bg-1);
+}
+.topBar > :global(.arco-btn-text),
+.viewBar :global(.arco-radio-button.arco-radio-checked) {
+  color: var(--ui-accent);
+}
+.viewBar :global(.arco-radio-button.arco-radio-checked) {
+  font-weight: 600;
 }
 .topBar {
   display: flex;

@@ -141,8 +141,8 @@
       "description": "AionCore를 시작할 수 없습니다. 서버 관리자에게 로그 확인을 요청하세요. 기존 데이터를 삭제하지 마세요."
     }
   },
-  "fileAttach.addFiles": "파일 추가",
-  "fileAttach.myDevice": "내 기기",
+  "fileAttach.addFiles": "서버에서 선택",
+  "fileAttach.myDevice": "기기에서 업로드",
   "fileAttach.failed": "업로드 실패",
   "fileAttach.uploading": "업로드 중...",
   "fileAttach.uploadSuccess": "업로드 성공",

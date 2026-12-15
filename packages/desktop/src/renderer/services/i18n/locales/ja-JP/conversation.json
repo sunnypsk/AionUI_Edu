@@ -1,7 +1,7 @@
 {
   "welcome": {
-    "title": "Hi、今日の予定は何ですか？",
-    "placeholder": "メッセージの送信、ファイルの追加、フォルダーの追加、スケジュールタスクの作成、または / でコマンド呼び出し...",
+    "title": "今日は何をしましょうか？",
+    "placeholder": "質問を入力するか、ファイルをドロップ…",
     "linkFolder": "フォルダを追加",
     "newConversation": "新しいチャット",
     "selectModel": "モデルを選択",
@@ -12,6 +12,8 @@
     "clearWorkspace": "プロジェクトを解除",
     "openFolder": "Open Folder",
     "none": "None",
+    "lesson": "教材を作成",
+    "lessonPrompt": "学習目標、授業活動、評価問題を含む教材を作成してください。学年とテーマは ",
     "quickActionsTitle": "AionUi で何ができる？",
     "quickActionFeedback": "問題を報告",
     "quickActionStar": "気に入った？スターをください！",

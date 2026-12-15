@@ -143,8 +143,8 @@
       "description": "Не вдалося запустити AionCore. Попросіть адміністратора перевірити журнали сервера. Не видаляйте наявні дані."
     }
   },
-  "fileAttach.addFiles": "Додати файли",
-  "fileAttach.myDevice": "Мій пристрій",
+  "fileAttach.addFiles": "Вибрати на сервері",
+  "fileAttach.myDevice": "Завантажити з пристрою",
   "fileAttach.tooLarge": "Файл {{size}} завеликий для завантаження.",
   "fileAttach.failed": "Помилка завантаження",
   "fileAttach.uploading": "Завантаження...",

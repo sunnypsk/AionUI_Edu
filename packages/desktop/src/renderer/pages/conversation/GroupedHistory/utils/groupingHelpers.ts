@@ -5,7 +5,7 @@
  */
 
 import type { TChatConversation } from '@/common/config/storage';
-import { getActivityTime } from '@/renderer/utils/chat/timeline';
+import { getActivityTime, getTimelineLabel } from '@/renderer/utils/chat/timeline';
 import { getWorkspaceDisplayName } from '@/renderer/utils/workspace/workspace';
 import { getWorkspaceUpdateTime } from '@/renderer/utils/workspace/workspaceHistory';
 
@@ -78,14 +78,15 @@ export const groupConversationsByWorkspace = (
 
   items.sort((a, b) => b.time - a.time);
 
-  if (items.length === 0) return [];
-
-  return [
-    {
-      timeline: t('conversation.history.recents'),
-      items,
-    },
-  ];
+  const now = Date.now();
+  const sections = new Map<string, TimelineSection>();
+  for (const item of items) {
+    const timeline = getTimelineLabel(item.time, now, t);
+    const section = sections.get(timeline) ?? { timeline, items: [] as TimelineItem[] };
+    section.items.push(item);
+    sections.set(timeline, section);
+  }
+  return [...sections.values()];
 };
 
 /** Check whether a conversation belongs to a team (should be hidden from sidebar). */

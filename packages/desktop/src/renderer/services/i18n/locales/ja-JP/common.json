@@ -141,8 +141,8 @@
       "description": "AionCore を起動できませんでした。管理者にサーバーログの確認を依頼してください。既存のデータは削除しないでください。"
     }
   },
-  "fileAttach.addFiles": "ファイルを追加",
-  "fileAttach.myDevice": "マイデバイス",
+  "fileAttach.addFiles": "サーバーから選択",
+  "fileAttach.myDevice": "端末からアップロード",
   "fileAttach.failed": "アップロードに失敗しました",
   "fileAttach.uploading": "アップロード中...",
   "fileAttach.uploadSuccess": "アップロード成功",

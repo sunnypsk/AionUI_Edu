@@ -4,12 +4,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { setHomeBackground } from '@/renderer/utils/theme/homeBackground';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LayoutContext } from '@/renderer/hooks/context/LayoutContext';
 
 const {
+  pinnedChats,
   modelSelectionMock,
   agentSelectionMock,
   locationMock,
@@ -111,6 +113,7 @@ const {
   },
   capturedGuidActionRowProps: [] as Array<Record<string, unknown>>,
   capturedAssistantSelectionAreaProps: [] as Array<Record<string, unknown>>,
+  pinnedChats: [] as Array<{ id: string; name: string; modified_at: number }>,
   capturedGuidInputCardProps: [] as Array<Record<string, unknown>>,
   capturedGuidSendDeps: [] as Array<Record<string, unknown>>,
   resolveGuidAssistantDefaultsMock: vi.fn(() => ({
@@ -182,6 +185,7 @@ vi.mock('@/renderer/pages/guid/hooks/useGuidInput', () => ({
 }));
 
 vi.mock('@/renderer/pages/guid/hooks/useGuidSend', () => ({
+  resolveGuidModel: () => ({ model: 'test-codex' }),
   useGuidSend: (deps: Record<string, unknown>) => {
     capturedGuidSendDeps.push(deps);
     return sendMock;
@@ -281,6 +285,10 @@ vi.mock('swr', async () => {
   };
 });
 
+vi.mock('@/renderer/hooks/context/ConversationHistoryContext', () => ({
+  useConversationHistoryContext: () => ({ groupedHistory: { pinnedConversations: pinnedChats, timelineSections: [] } }),
+}));
+
 import GuidPage from '@/renderer/pages/guid/GuidPage';
 
 const guidInputCardProps = {
@@ -312,6 +320,7 @@ describe('GuidPage', () => {
     locationMock.state = null;
     locationMock.key = 'guid-location';
     navigateMock.mockReset();
+    pinnedChats.length = 0;
     swrMock.useSWRMock.mockReturnValue({ data: null });
     capturedGuidActionRowProps.length = 0;
     capturedAssistantSelectionAreaProps.length = 0;
@@ -483,10 +492,40 @@ describe('GuidPage', () => {
     expect(latestGuidInputCardProps).not.toHaveProperty('mentionDropdown');
   });
 
-  it('omits home quick actions entirely in the teacher WebUI', () => {
+  it('can turn off the background while keeping the composer available', () => {
+    render(<GuidPage />);
+    expect(screen.getByTestId('ascii-background')).toBeInTheDocument();
+    act(() => setHomeBackground(false));
+    expect(screen.queryByTestId('ascii-background')).toBeNull();
+    expect(screen.getByTestId('guid-input')).toBeInTheDocument();
+    act(() => setHomeBackground(true));
+    expect(screen.getByTestId('ascii-background')).toBeInTheDocument();
+  });
+
+  it('orders recent chats by activity and keeps the list collapsible', () => {
+    for (const n of [1, 4, 2, 3]) pinnedChats.push({ id: String(n), name: 'Chat ' + n, modified_at: n });
+    render(<GuidPage />);
+    expect(screen.getAllByTitle(/^Chat /).map((row) => row.title)).toEqual(['Chat 4', 'Chat 3', 'Chat 2']);
+    const toggle = screen.getByRole('button', { name: 'conversation.history.recents' });
+    fireEvent.click(toggle);
+    expect(screen.queryByTitle('Chat 4')).toBeNull();
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByTitle('Chat 4'));
+    expect(navigateMock).toHaveBeenCalledWith('/conversation/4');
+  });
+
+  it('appends a lesson starter to a draft and links to the studio without submitting', () => {
     runtimeEnvironment.isDesktop = false;
     render(<GuidPage />);
-    expect(screen.queryByTestId('guid-quick-actions')).not.toBeInTheDocument();
+    expect(screen.queryByText('conversation.history.recents')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'conversation.welcome.lesson' }));
+    const update = guidInputMock.setInput.mock.calls.at(-1)?.[0];
+    expect(update('draft')).toBe('draft\nconversation.welcome.lessonPrompt');
+    expect(capturedGuidInputCardProps.at(-1)?.focusRequestKey).toBeTruthy();
+    fireEvent.change(screen.getByTestId('guid-input'), { target: { value: 'Edited draft' } });
+    expect(capturedGuidInputCardProps.at(-1)?.focusRequestKey).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: 'messages.studio.nav' }));
+    expect(navigateMock).toHaveBeenCalledWith('/audio');
   });
 
   it('ignores legacy selectedAgentKey navigation state when preselecting an assistant', () => {
