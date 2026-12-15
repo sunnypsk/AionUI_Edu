@@ -20,7 +20,8 @@ type GuidInputCardProps = {
   // Input state
   input: string;
   onInputChange: (value: string) => void;
-  onKeyDown: (event: React.KeyboardEvent) => void;
+  onEnterPress: () => void;
+  onKeyDownIntercept: (event: React.KeyboardEvent) => boolean;
   onPaste: React.ClipboardEventHandler;
   onFocus: () => void;
   onBlur: () => void;
@@ -52,7 +53,8 @@ const GuidInputCard: React.FC<GuidInputCardProps> = ({
   focusRequestKey,
   input,
   onInputChange,
-  onKeyDown,
+  onEnterPress,
+  onKeyDownIntercept,
   onPaste,
   onFocus,
   onBlur,
@@ -73,7 +75,7 @@ const GuidInputCard: React.FC<GuidInputCardProps> = ({
 }) => {
   const layout = useLayoutContext();
   const isMobile = layout?.isMobile ?? false;
-  const { compositionHandlers, isComposing } = useCompositionInput();
+  const { compositionHandlers, createKeyDownHandler } = useCompositionInput();
   const inputRef = useRef<RefTextAreaType | null>(null);
   const textareaAutoSize = isMobile ? { minRows: 2, maxRows: 8 } : { minRows: 2, maxRows: 20 };
 
@@ -82,11 +84,6 @@ const GuidInputCard: React.FC<GuidInputCardProps> = ({
     inputRef.current?.focus();
     inputRef.current?.dom.setSelectionRange(input.length, input.length);
   }, [focusRequestKey, input, isMobile]);
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (isComposing.current) return;
-    onKeyDown(e);
-  };
 
   const borderColor = isFileDragging
     ? 'rgb(var(--primary-3))'
@@ -136,7 +133,7 @@ const GuidInputCard: React.FC<GuidInputCardProps> = ({
           onFocus={onFocus}
           onBlur={onBlur}
           {...compositionHandlers}
-          onKeyDown={handleKeyDown}
+          onKeyDown={createKeyDownHandler(onEnterPress, onKeyDownIntercept)}
           data-testid='guid-input'
         />
         <div style={{ height: 12, flexShrink: 0 }} aria-hidden='true' />

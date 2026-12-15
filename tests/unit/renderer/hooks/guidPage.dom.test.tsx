@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LayoutContext } from '@/renderer/hooks/context/LayoutContext';
 
 const {
@@ -146,6 +146,7 @@ vi.mock('@/renderer/pages/guid/components/AsciiBackground', () => ({
 
 vi.mock('@/common', () => ({
   ipcBridge: {
+    dialog: { showOpen: { invoke: vi.fn().mockResolvedValue([]) } },
     fs: {
       listAvailableSkills: { invoke: vi.fn().mockResolvedValue([]) },
     },
@@ -205,12 +206,16 @@ vi.mock('@/renderer/pages/guid/components/GuidActionRow', () => ({
   },
 }));
 
-vi.mock('@/renderer/pages/guid/components/GuidInputCard', () => ({
-  default: (props: Record<string, unknown>) => {
-    capturedGuidInputCardProps.push(props);
-    return <div data-testid='guid-input-card'>{props.actionRow as React.ReactNode}</div>;
-  },
-}));
+vi.mock('@/renderer/pages/guid/components/GuidInputCard', async (importOriginal) => {
+  const { default: GuidInputCard } =
+    await importOriginal<typeof import('@/renderer/pages/guid/components/GuidInputCard')>();
+  return {
+    default: (props: React.ComponentProps<typeof GuidInputCard>) => {
+      capturedGuidInputCardProps.push(props);
+      return <GuidInputCard {...props} />;
+    },
+  };
+});
 
 vi.mock('@/renderer/pages/guid/components/GuidModelSelector', () => ({
   default: () => <div data-testid='guid-model-selector' />,
@@ -281,7 +286,8 @@ import GuidPage from '@/renderer/pages/guid/GuidPage';
 const guidInputCardProps = {
   input: 'Existing Guid draft\nCreate with /cron in AionUi',
   onInputChange: vi.fn(),
-  onKeyDown: vi.fn(),
+  onEnterPress: vi.fn(),
+  onKeyDownIntercept: vi.fn(() => false),
   onPaste: vi.fn(),
   onFocus: vi.fn(),
   onBlur: vi.fn(),
@@ -607,35 +613,65 @@ describe('GuidPage', () => {
     expect(actionRow).not.toHaveProperty('onThoughtLevelSelect');
   });
 
-  it('sends on Enter when the send gate is open, matching the button', () => {
-    guidInputMock.input = 'hello';
-    sendMock.isButtonDisabled = false;
-    sendMock.sendMessageHandler.mockClear();
+  describe('home composer keyboard handling', () => {
+    beforeEach(() => {
+      runtimeEnvironment.isDesktop = false;
+      guidInputMock.input = 'hello';
+      sendMock.sendMessageHandler.mockClear();
+    });
 
-    render(<GuidPage />);
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      guidInputMock.input = '';
+      sendMock.isButtonDisabled = false;
+    });
 
-    const onKeyDown = capturedGuidInputCardProps.at(-1)?.onKeyDown as (event: unknown) => void;
-    const preventDefault = vi.fn();
-    onKeyDown({ key: 'Enter', shiftKey: false, preventDefault });
+    it('sends once on desktop Enter and leaves Shift+Enter available for a newline', () => {
+      render(<GuidPage />);
+      const input = screen.getByTestId('guid-input');
+      expect(fireEvent.keyDown(input, { key: 'Enter', shiftKey: true })).toBe(true);
+      expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false);
+      expect(sendMock.sendMessageHandler).toHaveBeenCalledTimes(1);
+    });
 
-    expect(preventDefault).toHaveBeenCalled();
-    expect(sendMock.sendMessageHandler).toHaveBeenCalledTimes(1);
-  });
+    it('respects the send button gate on Enter', () => {
+      sendMock.isButtonDisabled = true;
+      render(<GuidPage />);
+      fireEvent.keyDown(screen.getByTestId('guid-input'), { key: 'Enter' });
+      expect(sendMock.sendMessageHandler).not.toHaveBeenCalled();
+    });
 
-  it('does not send on Enter while the send gate is disabled', () => {
-    guidInputMock.input = '';
-    sendMock.isButtonDisabled = true;
-    sendMock.sendMessageHandler.mockClear();
+    it('ignores IME confirmation even when compositionend arrives before keydown', () => {
+      render(<GuidPage />);
+      const input = screen.getByTestId('guid-input');
+      fireEvent.compositionStart(input);
+      fireEvent.keyDown(input, { key: 'Enter' });
+      fireEvent.compositionEnd(input);
+      fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+      expect(sendMock.sendMessageHandler).not.toHaveBeenCalled();
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(sendMock.sendMessageHandler).toHaveBeenCalledTimes(1);
+    });
 
-    render(<GuidPage />);
+    it('leaves touch Enter available for a newline without sending', () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(hover: none) and (pointer: coarse)' }));
+      render(<GuidPage />);
+      expect(fireEvent.keyDown(screen.getByTestId('guid-input'), { key: 'Enter' })).toBe(true);
+      expect(sendMock.sendMessageHandler).not.toHaveBeenCalled();
+    });
 
-    const onKeyDown = capturedGuidInputCardProps.at(-1)?.onKeyDown as (event: unknown) => void;
-    onKeyDown({ key: 'Enter', shiftKey: false, preventDefault: vi.fn() });
-
-    expect(sendMock.sendMessageHandler).not.toHaveBeenCalled();
-
-    // Restore shared mock state for later tests.
-    sendMock.isButtonDisabled = false;
+    it('lets the slash menu accept Enter only after IME confirmation', () => {
+      guidInputMock.input = '/op';
+      render(<GuidPage />);
+      const input = screen.getByTestId('guid-input');
+      guidInputMock.setInput.mockClear();
+      fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+      expect(guidInputMock.setInput).not.toHaveBeenCalled();
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(guidInputMock.setInput).toHaveBeenCalledWith('');
+      expect(sendMock.sendMessageHandler).not.toHaveBeenCalled();
+    });
   });
 });
 

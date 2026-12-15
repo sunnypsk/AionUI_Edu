@@ -292,21 +292,9 @@ const GuidPage: React.FC = () => {
     [guidInput.setInput]
   );
 
-  const handleInputKeyDown = useCallback(
-    (event: React.KeyboardEvent) => {
-      if (slashController.onKeyDown(event)) {
-        return;
-      }
-
-      if (event.key === 'Enter' && !event.shiftKey) {
-        event.preventDefault();
-        // Mirror the send button's gate so Enter and click behave identically.
-        if (send.isButtonDisabled) return;
-        send.sendMessageHandler();
-      }
-    },
-    [send.isButtonDisabled, send.sendMessageHandler, slashController]
-  );
+  const handleEnterPress = useCallback(() => {
+    if (!send.isButtonDisabled) send.sendMessageHandler();
+  }, [send.isButtonDisabled, send.sendMessageHandler]);
 
   // Typewriter placeholder
   const typewriterPlaceholder = useTypewriterPlaceholder(t('conversation.welcome.placeholder'));
@@ -510,7 +498,8 @@ const GuidPage: React.FC = () => {
             focusRequestKey={navState?.focusPrefill && navState.prefillPrompt ? location.key : undefined}
             input={guidInput.input}
             onInputChange={handleInputChange}
-            onKeyDown={handleInputKeyDown}
+            onEnterPress={handleEnterPress}
+            onKeyDownIntercept={slashController.onKeyDown}
             onPaste={guidInput.onPaste}
             onFocus={guidInput.handleTextareaFocus}
             onBlur={guidInput.handleTextareaBlur}
