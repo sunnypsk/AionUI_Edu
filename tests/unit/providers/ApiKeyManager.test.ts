@@ -212,7 +212,7 @@ describe('ApiKeyManager', () => {
   // getStatus() output reaches logs, Sentry and IPC. It must never carry a
   // usable credential, however it is serialized. (#4125)
   describe('getStatus credential masking', () => {
-    const SECRETS = ['sk-alpha-secret-0001', 'sk-bravo-secret-0002'];
+    const SECRETS = ['sk-a-test-0001', 'sk-b-test-0002'];
 
     it('never returns a plaintext key', () => {
       const status = new ApiKeyManager(SECRETS.join(','), AuthType.USE_OPENAI).getStatus();
