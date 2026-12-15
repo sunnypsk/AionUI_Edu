@@ -57,6 +57,11 @@ export type AudioFinding = {
   kind: 'omission' | 'wording' | 'cantonese' | 'english' | 'pace' | 'pause' | 'noise' | 'splice' | 'speaker';
   detail: string;
   suggestion: string;
+  /** Short, verified script quote and the corresponding words heard in the mix. */
+  expected?: string;
+  heard?: string;
+  /** Source seconds, only for findings contained within one original recording clip. */
+  sourceRange?: { start: number; end: number };
   decision?: 'confirmed' | 'dismissed';
 };
 /** Task as shown to agents and teachers: usage and cost stay host-side. */

@@ -1094,6 +1094,12 @@ describe('listening drafts from original recordings', () => {
     await openExport();
     return screen.findByRole('region', { name: 'messages.listening.summary.title' });
   };
+  const openReplacement = () => {
+    const toggle = screen.getByRole('button', { name: 'messages.listening.replace.title' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  };
   const expandFirstClip = async () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'messages.listening.section.expand' })[0]);
     fireEvent.click(await screen.findByRole('button', { name: 'messages.listening.clip.expand' }));
@@ -1199,6 +1205,7 @@ describe('listening drafts from original recordings', () => {
   it('marks a source range by keyboard, previews before and after, then applies against the revision', async () => {
     await open();
     await expandFirstClip();
+    openReplacement();
     const marker = screen.getByRole('group', { name: 'messages.listening.replace.markerLabel' });
     // Nothing is loaded in jsdom, so the playhead sits at the clip start.
     fireEvent.keyDown(marker, { key: '[' });
@@ -1256,6 +1263,7 @@ describe('listening drafts from original recordings', () => {
     });
     await open();
     fireEvent.click(await screen.findByRole('button', { name: 'messages.listening.clip.expand' }));
+    openReplacement();
     const marker = screen.getByRole('group', { name: 'messages.listening.replace.markerLabel' });
     // The jsdom playhead is 0, so `[` lands on the start bound; `]` then walks right past the end bound.
     fireEvent.keyDown(marker, { key: '[' });
@@ -1270,6 +1278,7 @@ describe('listening drafts from original recordings', () => {
   it('ignores player shortcuts while typing the replacement words', async () => {
     await open();
     await expandFirstClip();
+    openReplacement();
     fireEvent.keyDown(screen.getByLabelText('messages.listening.replace.text'), { key: '[' });
     expect(screen.getAllByText('messages.listening.replace.unmarked')).toHaveLength(2);
   });
@@ -1277,6 +1286,7 @@ describe('listening drafts from original recordings', () => {
   it('blocks applying a preview made from an older revision', async () => {
     await open();
     await expandFirstClip();
+    openReplacement();
     const marker = screen.getByRole('group', { name: 'messages.listening.replace.markerLabel' });
     fireEvent.keyDown(marker, { key: '[' });
     fireEvent.click(screen.getByRole('button', { name: 'messages.listening.replace.endLater' }));
@@ -1375,6 +1385,7 @@ describe('listening drafts from original recordings', () => {
     expect(screen.getByText('messages.listening.capability.tts')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'messages.listening.actions.render' })).not.toBeDisabled();
     await expandFirstClip();
+    openReplacement();
     expect(screen.getByRole('button', { name: 'messages.listening.replace.preview' })).toBeDisabled();
   });
 

@@ -78,6 +78,70 @@ describe('editor layout and selection', () => {
     expect(within(inspector()).getByText('messages.listening.lexicon.title')).toBeTruthy();
   });
 
+  it('resizes and hides the inspector without losing a selected line', async () => {
+    await show();
+    fireEvent.click(row('b'));
+    const handle = screen.getByRole('separator', { name: 'messages.listening.inspector.title' });
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(handle.getAttribute('aria-valuenow')).toBe('336');
+    const button = screen.getByRole('button', { name: 'messages.listening.inspector.title' });
+    fireEvent.click(button);
+    expect(handle.parentElement?.dataset.hidden).toBe('true');
+    fireEvent.click(button);
+    expect(handle.parentElement?.dataset.hidden).toBe('false');
+    expect(row('b').dataset.selected).toBe('true');
+  });
+  it('opens a timeline issue, compares words and prepares an original source range without applying', async () => {
+    const finding = {
+      kind: 'wording',
+      detail: 'Wrong color',
+      suggestion: 'Re-record',
+      expected: 'green umbrella',
+      heard: 'purple umbrella',
+      segmentId: 'clip',
+      start: 2,
+      end: 3,
+      sourceRange: { start: 11, end: 12 },
+    };
+    const clip = { id: 'clip', type: 'clip', path: 'original.wav', start: 10, end: 15 };
+    const state = {
+      path: 'listening/unit.listening.json',
+      revision: 'r1',
+      project: {
+        ...project,
+        sections: [{ ...project.sections[0], segments: [...project.sections[0].segments, clip] }],
+      },
+      qaThreshold: 0.9,
+      segments: {},
+      tasks: [
+        {
+          id: 'mix',
+          kind: 'track',
+          projectRevision: 'r1',
+          status: 'completed',
+          findings: [finding, { kind: 'pace', detail: 'Fast pace', suggestion: 'Slow down', start: 2.1, end: 2.5 }],
+          files: [],
+          warnings: [],
+          qaIssues: 2,
+        },
+      ],
+    };
+    transport.request.mockImplementation(async (_method: string, path: string) =>
+      path.startsWith('/api/edu/audio/listening') ? state : {}
+    );
+    await show();
+    fireEvent.click(screen.getByText('messages.listening.view.timeline'));
+    const marker = screen.getByRole('button', { name: /Wrong color/ });
+    expect(marker.style.top).not.toBe(screen.getByRole('button', { name: /Fast pace/ }).style.top);
+    fireEvent.click(marker);
+    expect(screen.getByText('green').tagName).toBe('MARK');
+    expect(screen.getByText('purple').tagName).toBe('MARK');
+    fireEvent.click(screen.getByText('messages.listening.review.replace'));
+    expect(row('clip').dataset.selected).toBe('true');
+    expect(await screen.findByDisplayValue('green umbrella')).toBeTruthy();
+    expect(screen.getByText('messages.listening.replace.preview').closest('button')?.disabled).toBe(false);
+    expect(screen.queryByText('messages.listening.replace.apply')).toBeNull();
+  });
   it('selects a script row and summarizes it in the inspector', async () => {
     await show();
     fireEvent.click(row('b'));

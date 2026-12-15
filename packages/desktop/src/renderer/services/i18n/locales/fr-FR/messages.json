@@ -254,6 +254,12 @@
       "sourceError": "Certains sons n’ont pas pu être chargés ; ces passages seront silencieux."
     },
     "review": {
+      "panel": "Revue IA",
+      "pending": "En attente · {{count}}",
+      "expected": "Script",
+      "heard": "Enregistrement",
+      "replace": "Remplacer",
+      "position": "Position de lecture",
       "hint": "Recherchez les mots en haut, puis réécoutez. Vérifiez la plage proposée avant le remplacement.",
       "locate": "Localiser « {{phrase}} »",
       "title": "Vérification de tout l’enregistrement",

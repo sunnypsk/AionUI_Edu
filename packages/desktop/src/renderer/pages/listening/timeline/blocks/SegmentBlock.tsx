@@ -15,6 +15,7 @@ type SegmentTimelineBlock = Extract<TimelineBlock, { kind: 'segment' }>;
 const SNAP_PX = 6;
 
 export type SegmentBlockProps = {
+  speaker?: { name: string; tone: number };
   block: SegmentTimelineBlock;
   target?: ListeningTarget;
   pxPerSec: number;
@@ -96,6 +97,7 @@ export function SegmentBlock(props: SegmentBlockProps): React.ReactElement {
       className={styles.block}
       data-block={segment.id}
       data-kind={segment.type}
+      data-tone={props.speaker?.tone}
       data-selected={props.selected ? 'true' : 'false'}
       data-estimated={block.estimated ? 'true' : 'false'}
       data-status={props.status}
@@ -105,7 +107,10 @@ export function SegmentBlock(props: SegmentBlockProps): React.ReactElement {
       <div className={styles.blockGrip} data-grip title={t('messages.listening.timeline.move')} onMouseDown={grip}>
         {props.status === 'running' && <Spin size={10} />}
         {props.qaWarning && <Attention size={12} className={styles.qaWarning} />}
-        <span className={styles.blockLabel}>{label}</span>
+        <span className={styles.blockLabel} title={label}>
+          {props.speaker && <strong>{props.speaker.name} · </strong>}
+          {label}
+        </span>
       </div>
       <div className={styles.blockBody} data-body onMouseDown={body}>
         {segment.type === 'speech' && block.estimated && (
@@ -115,7 +120,14 @@ export function SegmentBlock(props: SegmentBlockProps): React.ReactElement {
           </div>
         )}
         {clip && (
-          <Waveform peaks={peaks} start={clip.start} end={clip.end} width={block.width} height={props.height - 18} />
+          <Waveform
+            key={props.speaker?.tone}
+            peaks={peaks}
+            start={clip.start}
+            end={clip.end}
+            width={block.width}
+            height={props.height - 18}
+          />
         )}
         {clip && shown && (
           <div

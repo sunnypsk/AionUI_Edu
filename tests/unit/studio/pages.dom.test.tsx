@@ -129,7 +129,10 @@ describe('audio studio pages', () => {
       return {};
     });
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
 
   it('lists projects and opens the editor for a new one', async () => {
     show('/audio');
@@ -193,6 +196,13 @@ describe('audio studio pages', () => {
   });
 
   it('switches panels without discarding the search and returns to the studio library', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 1140px)',
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    }));
     show('/audio/p1');
     const mediaButton = await screen.findByRole('button', { name: 'messages.studio.media.title' });
     const search = screen.getByRole('textbox', { name: 'messages.listening.search.placeholder' });

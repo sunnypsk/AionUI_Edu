@@ -4,7 +4,6 @@ import { Down } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
 import { StatusSummary, type StatusSummaryProps } from '@/renderer/pages/listening/panels/StatusSummary';
 import { RenderPanel } from '@/renderer/pages/listening/panels/RenderPanel';
-import { QaPanel } from '@/renderer/pages/listening/panels/QaPanel';
 import styles from '@/renderer/pages/listening/ListeningPage.module.css';
 
 /** Export actions and their progress stay together, leaving the editing surface free. */
@@ -16,8 +15,6 @@ export function ExportMenu(
     fileUrl: (path: string) => string | undefined;
     onRender: () => void;
     onJump: (id: string) => void;
-    onDecision?: (taskId: string, index: number, decision: 'confirmed' | 'dismissed' | 'reset') => void;
-    onAcceptQa: (id: string, accepted: boolean) => void;
   }
 ): React.ReactElement {
   const { t } = useTranslation();
@@ -48,15 +45,6 @@ export function ExportMenu(
             disabled={props.disabled}
             onCancel={props.onCancel}
             onJump={jump}
-          />
-          <QaPanel
-            current={props.current}
-            fileUrl={props.fileUrl}
-            onDecision={props.onDecision}
-            state={props.state}
-            disabled={props.disabled || props.dirty}
-            onJump={jump}
-            onAccept={props.onAcceptQa}
           />
         </div>
       }

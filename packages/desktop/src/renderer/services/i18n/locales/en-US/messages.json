@@ -254,6 +254,12 @@
       "sourceError": "Some audio could not be loaded; that part plays as silence."
     },
     "review": {
+      "panel": "AI Review",
+      "pending": "Pending · {{count}}",
+      "expected": "Script",
+      "heard": "Heard",
+      "replace": "Replace",
+      "position": "Playback position",
       "hint": "Search for words above, then listen again. Check the suggested range before replacing it.",
       "locate": "Locate “{{phrase}}”",
       "title": "Full recording review",

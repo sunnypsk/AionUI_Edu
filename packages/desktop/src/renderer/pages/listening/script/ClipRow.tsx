@@ -36,6 +36,11 @@ export function ClipRow(props: ClipRowProps): React.ReactElement {
   const { t } = useTranslation();
   const { segment, state, disabled, transcription } = props;
   const [open, setOpen] = useState(false);
+  const [replace, setReplace] = useState(false);
+  const request = props.replacement.request;
+  useEffect(() => {
+    if (request?.clipId === segment.id || (props.focused && props.replacement.phrase)) setReplace(true);
+  }, [request, segment.id, props.focused, props.replacement.phrase]);
   const row = useRef<HTMLDivElement>(null);
   const transcript = clipTranscript(segment, state);
   const warnings = clipWarnings(segment, state);
@@ -48,7 +53,7 @@ export function ClipRow(props: ClipRowProps): React.ReactElement {
     if (!props.focused) return;
     setOpen(true);
     row.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-  }, [props.focused]);
+  }, [props.focused, props.focusNonce]);
 
   const setVerified = (verified: boolean) =>
     transcript &&
@@ -181,7 +186,29 @@ export function ClipRow(props: ClipRowProps): React.ReactElement {
               </ul>
             )}
           </div>
-          {url && !invalid && <ReplacementPanel clip={segment} sourceUrl={url} {...props.replacement} />}
+          {url && !invalid && (
+            <Button
+              size='small'
+              type='text'
+              icon={replace ? <Down /> : <Right />}
+              aria-expanded={replace}
+              onClick={() => setReplace(!replace)}
+            >
+              {t('messages.listening.replace.title')}
+            </Button>
+          )}
+          {url && !invalid && replace && (
+            <ReplacementPanel
+              clip={segment}
+              hideTitle
+              sourceUrl={url}
+              {...props.replacement}
+              key={props.replacement.request?.clipId === segment.id ? props.replacement.request.nonce : 'manual'}
+              initialMarks={
+                props.replacement.request?.clipId === segment.id ? props.replacement.request.marks : undefined
+              }
+            />
+          )}
           <Collapse bordered={false} className={styles.advanced} defaultActiveKey={invalid ? ['advanced'] : []}>
             <Collapse.Item name='advanced' header={t('messages.listening.advanced.title')}>
               <Space size={8} wrap>

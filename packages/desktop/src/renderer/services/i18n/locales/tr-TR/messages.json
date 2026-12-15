@@ -254,6 +254,12 @@
       "sourceError": "Bazı sesler yüklenemedi; bu bölümler sessiz çalınacak."
     },
     "review": {
+      "panel": "AI incelemesi",
+      "pending": "Bekleyen · {{count}}",
+      "expected": "Metin",
+      "heard": "Duyulan",
+      "replace": "Değiştir",
+      "position": "Oynatma konumu",
       "hint": "Yukarıda kelimeleri arayıp tekrar dinleyin. Değiştirmeden önce önerilen aralığı kontrol edin.",
       "locate": "“{{phrase}}” konumunu bul",
       "title": "Tüm kaydı inceleme",

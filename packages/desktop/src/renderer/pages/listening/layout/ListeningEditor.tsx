@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Message, Modal, Radio, Space, Spin } from '@arco-design/web-react';
-import { Redo, Undo } from '@icon-park/react';
+import { Redo, Undo, CheckOne } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 import type { ListeningProject, ListeningSegment, ListeningState } from '@/common/types/platform/listeningProject';
@@ -22,6 +22,11 @@ import { Timeline } from '@/renderer/pages/listening/timeline/Timeline';
 import { useZoom } from '@/renderer/pages/listening/timeline/useZoom';
 import { useSelection, type ViewMode } from '@/renderer/pages/listening/editing/useSelection';
 import { ClipPicker } from '@/renderer/pages/listening/layout/ClipPicker';
+import { Overview } from '../playback/Overview';
+import { QaPanel } from '../panels/QaPanel';
+import { EditorPanes } from './EditorPanes';
+import { speakerMap } from '../script/speakers';
+import type { ReplacementContext } from '../script/replacement/ReplacementPanel';
 import { Inspector } from '@/renderer/pages/listening/layout/Inspector';
 import { ProjectSettings } from '@/renderer/pages/listening/layout/ProjectSettings';
 import { TransportBar } from '@/renderer/pages/listening/layout/TransportBar';
@@ -120,12 +125,20 @@ export function ListeningEditor({
     { revalidateOnFocus: false, shouldRetryOnError: false }
   );
   const capabilities = readCapabilities(reported);
+  const [reviewing, setReviewing] = useState(false);
+  const [reviewFocus, setReviewFocus] = useState<{ index: number }>();
+  const [request, setRequest] = useState<ReplacementContext['request']>();
+  const [hideMedia, setHideMedia] = useState(false);
+  const [hideInspector, setHideInspector] = useState(false);
+  const [compactMode, setCompactMode] = useState(false);
   const [panel, setPanel] = useState<'media' | 'inspector'>();
   useEffect(() => {
     const compact = window.matchMedia?.('(max-width: 1140px)');
     if (!compact) return;
+    setCompactMode(compact.matches);
     if (compact.matches && startWithMedia) setPanel('media');
     const restore = () => {
+      setCompactMode(compact.matches);
       if (!compact.matches) setPanel(undefined);
     };
     compact.addEventListener?.('change', restore);
@@ -152,13 +165,42 @@ export function ListeningEditor({
   const [picking, setPicking] = useState(false);
   const zoom = useZoom();
   const player = usePlayer(project, state, target, source ? fileUrl : undefined);
+  const speakers = useMemo(() => (project ? speakerMap(project) : undefined), [project]);
   const playhead = player.time;
+  const activeId = player.entries.find((entry) => playhead >= entry.start && playhead < entry.end)?.segmentId;
+  const showRight = compactMode ? panel === 'inspector' : !hideInspector;
+  const showReview = (index?: number) => {
+    setReviewFocus(index === undefined ? undefined : { index });
+    setReviewing(true);
+    setHideInspector(false);
+    if (compactMode) setPanel('inspector');
+  };
+  const goToLine = (id: string) => {
+    const section = project?.sections.find((item) => item.segments.some((segment) => segment.id === id));
+    if (section) reveal(section.id, id, false);
+    setView('script');
+    jump(id);
+  };
+  const editor = useRef<HTMLDivElement>(null);
+  const pauseAudio = (except?: EventTarget) => {
+    editor.current?.querySelectorAll('audio').forEach((audio) => {
+      if (audio !== except && !audio.paused) audio.pause();
+    });
+  };
+  useEffect(() => {
+    if (player.playing) pauseAudio();
+  }, [player.playing]);
   const seek = player.seek;
   const issueIds = Object.entries(state?.segments ?? {})
     .filter(([, segment]) => segment.qa && segment.qa.similarity < (state?.qaThreshold ?? 1) && !segment.qa.accepted)
     .map(([id]) => id);
   const openIssues = issueIds.length;
   const current = state ? currentTrack(state, model.dirty) : undefined;
+  useEffect(() => {
+    setRequest(undefined);
+    setReviewFocus(undefined);
+  }, [current?.id]);
+  const pending = openIssues + (current?.findings?.filter((f) => !f.decision).length ?? 0);
   const analysis = state ? latestTask(state.tasks, 'analysis') : undefined;
   const ttsUnavailable =
     capabilities && !capabilities.tts.available ? (capabilities.tts.reason ?? 'AUDIO_UNAVAILABLE') : undefined;
@@ -343,6 +385,7 @@ export function ListeningEditor({
       defaultVoice: project?.defaults.voice ?? 'HiuMaan',
       fileUrl,
       phrase,
+      request,
       onLocate: transcriptionUnavailable ? undefined : model.locate,
       onPreview: async (request: Parameters<typeof model.previewReplacement>[0]) => {
         let taskId: string | undefined;
@@ -429,13 +472,7 @@ export function ListeningEditor({
               openIssues={openIssues}
               firstIssue={issueIds[0]}
               fileUrl={fileUrl}
-              onJump={(id) => {
-                const section = project.sections.find((item) => item.segments.some((segment) => segment.id === id));
-                if (section) selectSegment(section.id, id, false);
-                jump(id);
-              }}
-              onDecision={model.decide}
-              onAcceptQa={(id, accepted) => void model.acceptQa(id, accepted)}
+              onJump={goToLine}
               onBundle={async () => {
                 let id: string | undefined;
                 await guarded(async () => {
@@ -471,7 +508,14 @@ export function ListeningEditor({
             content={<div className={styles.details}>{state.details?.join('\n')}</div>}
           />
         ) : (
-          <div className={styles.editor}>
+          <div
+            ref={editor}
+            className={styles.editor}
+            onPlayCapture={(event) => {
+              pauseAudio(event.target);
+              if (player.playing) player.toggle();
+            }}
+          >
             <CapabilityBanner capabilities={capabilities} onOpenSettings={() => void close(openToolSettings)} />
             {model.conflict && (
               <Alert
@@ -519,20 +563,41 @@ export function ListeningEditor({
                 {sidePanel && (
                   <Button
                     size='small'
-                    aria-pressed={panel === 'media'}
-                    onClick={() => setPanel(panel === 'media' ? undefined : 'media')}
+                    aria-pressed={compactMode ? panel === 'media' : !hideMedia}
+                    onClick={() =>
+                      compactMode ? setPanel(panel === 'media' ? undefined : 'media') : setHideMedia(!hideMedia)
+                    }
                   >
                     {t('messages.studio.media.title')}
                   </Button>
                 )}
                 <Button
                   size='small'
-                  aria-pressed={panel === 'inspector'}
-                  onClick={() => setPanel(panel === 'inspector' ? undefined : 'inspector')}
+                  aria-pressed={showRight && !reviewing}
+                  onClick={() => {
+                    setReviewing(false);
+                    if (compactMode) setPanel(showRight && !reviewing ? undefined : 'inspector');
+                    else setHideInspector(showRight && !reviewing);
+                  }}
                 >
                   {t('messages.listening.inspector.title')}
                 </Button>
               </div>
+              <Button
+                size='small'
+                className={styles.reviewButton}
+                aria-pressed={showRight && reviewing}
+                icon={<CheckOne fill='currentColor' />}
+                onClick={() => {
+                  if (showRight && reviewing) {
+                    setReviewing(false);
+                    if (compactMode) setPanel(undefined);
+                  } else showReview();
+                }}
+              >
+                {t('messages.listening.review.panel')}
+                {pending > 0 && <span className={styles.pending}>{pending}</span>}
+              </Button>
               <SearchBar
                 onQuery={setPhrase}
                 project={project}
@@ -542,76 +607,129 @@ export function ListeningEditor({
                 }}
               />
             </div>
-            <div data-panel={panel} className={sidePanel ? `${styles.body} ${styles.bodyWithMedia}` : styles.body}>
-              {sidePanel?.({ project, tasks: state.tasks, disabled, insert: insertSegments })}
-              <div className={styles.main}>
-                {view === 'script' ? (
-                  <ScriptView
-                    project={project}
+            <EditorPanes
+              panel={panel}
+              hideMedia={hideMedia}
+              hideInspector={hideInspector}
+              reviewing={reviewing}
+              media={sidePanel?.({ project, tasks: state.tasks, disabled, insert: insertSegments })}
+              inspector={
+                reviewing ? (
+                  <QaPanel
+                    current={current}
                     state={state}
-                    disabled={disabled}
-                    focus={focus}
-                    selection={selection}
-                    rowContext={rowContext}
-                    onEdit={model.edit}
-                    onJump={jump}
-                    onPreview={(sectionId) => void guarded(() => model.render([sectionId]))}
-                    onAcceptQa={(segmentId, accepted) => void model.acceptQa(segmentId, accepted)}
-                    onSelectSegment={reveal}
+                    fileUrl={fileUrl}
+                    disabled={disabled || model.dirty}
+                    focus={reviewFocus}
+                    onDecision={model.decide}
+                    onAccept={(id, accepted) => void model.acceptQa(id, accepted)}
+                    onJump={goToLine}
+                    onReplace={(finding) => {
+                      if (!finding.segmentId || !current) return;
+                      const clipId = finding.segmentId;
+                      const clip = project.sections.flatMap((s) => s.segments).find((segment) => segment.id === clipId);
+                      if (clip?.type !== 'clip') return;
+                      const range = finding.sourceRange;
+                      const marks =
+                        range && range.start >= clip.start && range.end <= clip.end && range.end > range.start
+                          ? range
+                          : undefined;
+                      setRequest((previous) => ({
+                        clipId,
+                        nonce: (previous?.nonce ?? 0) + 1,
+                        marks,
+                        text: marks ? finding.expected : undefined,
+                      }));
+                      goToLine(clipId);
+                    }}
                   />
                 ) : (
-                  <Timeline
+                  <Inspector
+                    view={view}
+                    selection={selection}
                     project={project}
                     state={state}
-                    target={target}
-                    selection={selection}
                     disabled={disabled}
-                    pxPerSec={zoom.pxPerSec}
-                    playhead={playhead}
-                    flashing={player.flashing}
-                    generation={rowContext.generation}
-                    onSeek={seek}
-                    onWheel={zoom.onWheel}
-                    onSelect={select}
-                    onSelectSegment={selectSegment}
-                    onEdit={model.edit}
+                    row={{
+                      ...rowContext,
+                      onChange: (segment) =>
+                        model.edit((current) => {
+                          const section = current.sections.find((item) =>
+                            item.segments.some((s) => s.id === segment.id)
+                          );
+                          return section ? edits.updateSegment(current, section.id, segment) : current;
+                        }),
+                      onSegmentMove: (sectionId, segmentId, offset) =>
+                        model.edit((current) => edits.moveSegment(current, sectionId, segmentId, offset)),
+                      onSegmentRemove: (sectionId, segmentId) =>
+                        model.edit((current) => edits.removeSegment(current, sectionId, segmentId)),
+                      onAcceptQa: (segmentId, accepted) => void model.acceptQa(segmentId, accepted),
+                    }}
+                    onDeleteRange={remove}
+                    onSectionChange={(sectionId, patch) =>
+                      model.edit((current) => edits.updateSection(current, sectionId, patch))
+                    }
+                    projectSettings={
+                      <ProjectSettings
+                        project={project}
+                        disabled={disabled}
+                        lexiconOpen={lexiconOpen}
+                        onLexiconOpen={setLexiconOpen}
+                        onEdit={model.edit}
+                      />
+                    }
                   />
-                )}
-              </div>
-              <Inspector
-                view={view}
-                selection={selection}
-                project={project}
-                state={state}
-                disabled={disabled}
-                row={{
-                  ...rowContext,
-                  onChange: (segment) =>
-                    model.edit((current) => {
-                      const section = current.sections.find((item) => item.segments.some((s) => s.id === segment.id));
-                      return section ? edits.updateSegment(current, section.id, segment) : current;
-                    }),
-                  onSegmentMove: (sectionId, segmentId, offset) =>
-                    model.edit((current) => edits.moveSegment(current, sectionId, segmentId, offset)),
-                  onSegmentRemove: (sectionId, segmentId) =>
-                    model.edit((current) => edits.removeSegment(current, sectionId, segmentId)),
-                  onAcceptQa: (segmentId, accepted) => void model.acceptQa(segmentId, accepted),
-                }}
-                onDeleteRange={remove}
-                onSectionChange={(sectionId, patch) =>
-                  model.edit((current) => edits.updateSection(current, sectionId, patch))
-                }
-                projectSettings={
-                  <ProjectSettings
-                    project={project}
-                    disabled={disabled}
-                    lexiconOpen={lexiconOpen}
-                    onLexiconOpen={setLexiconOpen}
-                    onEdit={model.edit}
-                  />
-                }
-              />
-            </div>
+                )
+              }
+            >
+              {view === 'script' ? (
+                <ScriptView
+                  project={project}
+                  state={state}
+                  disabled={disabled}
+                  focus={focus}
+                  speakers={speakers}
+                  activeId={player.playing || playhead > 0 ? activeId : undefined}
+                  selection={selection}
+                  rowContext={rowContext}
+                  onEdit={model.edit}
+                  onJump={jump}
+                  onPreview={(sectionId) => void guarded(() => model.render([sectionId]))}
+                  onAcceptQa={(segmentId, accepted) => void model.acceptQa(segmentId, accepted)}
+                  onSelectSegment={reveal}
+                />
+              ) : (
+                <Timeline
+                  project={project}
+                  state={state}
+                  target={target}
+                  selection={selection}
+                  disabled={disabled}
+                  pxPerSec={zoom.pxPerSec}
+                  fit={zoom.fit}
+                  speakers={speakers}
+                  findings={current?.findings}
+                  onFinding={showReview}
+                  playhead={playhead}
+                  flashing={player.flashing}
+                  generation={rowContext.generation}
+                  onSeek={seek}
+                  onWheel={zoom.onWheel}
+                  onSelect={(next) => {
+                    select(next);
+                    setReviewing(false);
+                    setHideInspector(false);
+                  }}
+                  onSelectSegment={(sectionId, id, extend) => {
+                    reveal(sectionId, id, extend);
+                    setReviewing(false);
+                    setHideInspector(false);
+                  }}
+                  onJump={goToLine}
+                  onEdit={model.edit}
+                />
+              )}
+            </EditorPanes>
             <TransportBar
               disabled={disabled}
               inserts={source?.studio ? STUDIO_INSERTS : undefined}
@@ -620,6 +738,17 @@ export function ListeningEditor({
               zoom={view === 'timeline' ? zoom : undefined}
             >
               <PlaybackControls player={player} />
+              <Overview
+                player={player}
+                speakers={speakers}
+                target={target}
+                onSeek={(time) => {
+                  seek(time);
+                  const entry = player.entries.find((item) => time >= item.start && time < item.end);
+                  if (entry?.segmentId) selectSegment(entry.sectionId, entry.segmentId, false);
+                  setPanel(undefined);
+                }}
+              />
             </TransportBar>
             {conversation && (
               <ClipPicker

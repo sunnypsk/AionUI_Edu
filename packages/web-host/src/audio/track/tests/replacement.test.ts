@@ -153,7 +153,7 @@ describe('revision-bound source replacements', () => {
     expect(
       (await manager.libraryMixes(owner.userId, projectPath))(owner.workspace, original.revision)?.preview
     ).toMatchObject({ review: 'flagged', findings: 1 });
-    expect(task.findings).toEqual([{ ...finding, segmentId: 'clip' }]);
+    expect(task.findings).toEqual([{ ...finding, segmentId: 'clip', sourceRange: { start: 2, end: 3 } }]);
     await expect(
       manager.decideFinding({ ...owner, userId: 'other' }, projectPath, task.id, 0, 'confirmed')
     ).rejects.toThrow('AUDIO_TASK_NOT_FOUND');

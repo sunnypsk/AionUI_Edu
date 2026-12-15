@@ -254,6 +254,12 @@
       "sourceError": "No se pudo cargar parte del audio; esa parte se reproducirá en silencio."
     },
     "review": {
+      "panel": "Revisión con IA",
+      "pending": "Pendientes · {{count}}",
+      "expected": "Guion",
+      "heard": "Grabación",
+      "replace": "Reemplazar",
+      "position": "Posición de reproducción",
       "hint": "Busca las palabras arriba y vuelve a escuchar. Comprueba el intervalo antes de sustituirlo.",
       "locate": "Localizar «{{phrase}}»",
       "title": "Revisión de la grabación completa",

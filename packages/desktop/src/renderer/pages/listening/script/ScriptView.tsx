@@ -17,6 +17,8 @@ export function ScriptView({
   focus,
   selection,
   rowContext,
+  speakers,
+  activeId,
   onEdit,
   onJump,
   onPreview,
@@ -28,6 +30,8 @@ export function ScriptView({
   disabled: boolean;
   focus?: { id: string; nonce: number };
   selection: Selection;
+  speakers?: SectionCardProps['speakers'];
+  activeId?: string;
   rowContext: SectionCardProps['rowContext'];
   onEdit: (change: (project: ListeningProject) => ListeningProject) => void;
   onJump: (id: string) => void;
@@ -51,6 +55,8 @@ export function ScriptView({
             focus={focus}
             defaultOpen={project.sections.length === 1}
             rowContext={rowContext}
+            speakers={speakers}
+            activeId={activeId}
             selectedIds={
               selection.kind === 'segments' && selection.sectionId === section.id ? selection.ids : undefined
             }

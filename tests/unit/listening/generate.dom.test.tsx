@@ -169,7 +169,7 @@ describe('manual speech generation and export', () => {
     ).toBe(true);
   });
 
-  it('offers render, downloads and QA acceptance in the export menu', async () => {
+  it('keeps render and downloads in export, and accepts a line from AI Review', async () => {
     current.segments.a = { key: 'ka', cached: true, qa: { heard: '錯字', similarity: 0.5, accepted: false } };
     await show();
     fireEvent.click(screen.getByRole('button', { name: 'messages.listening.export.title' }));
@@ -177,7 +177,11 @@ describe('manual speech generation and export', () => {
     const panel = screen.getByRole('region', { name: 'messages.listening.export.title' });
     expect(within(panel).getByRole('button', { name: 'messages.listening.actions.render' })).toBeTruthy();
     expect(within(panel).getByRole('button', { name: 'messages.listening.download.mp3' })).toBeDisabled();
-    fireEvent.click(within(panel).getByRole('button', { name: 'messages.listening.qa.accept' }));
+    expect(within(panel).queryByRole('button', { name: 'messages.listening.qa.accept' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'messages.listening.export.title' }));
+    fireEvent.click(screen.getByRole('button', { name: /messages.listening.review.panel/ }));
+    const review = screen.getByRole('complementary', { name: 'messages.listening.review.panel' });
+    fireEvent.click(within(review).getByRole('button', { name: 'messages.listening.qa.accept' }));
     await settle();
     expect(transport.request.mock.calls.find(([, path]) => String(path).endsWith('/qa'))?.[2]).toMatchObject({
       segment_id: 'a',

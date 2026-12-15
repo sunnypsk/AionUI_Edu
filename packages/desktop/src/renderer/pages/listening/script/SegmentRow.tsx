@@ -42,6 +42,7 @@ export type SegmentRowProps = {
   transcription?: TranscriptionContext;
   /** Segment to expand and scroll to. */
   focusedId?: string;
+  focusNonce?: number;
 };
 
 /** QA badge: misread lines get accept / pronunciation-fix actions; accepted lines can be reopened. */
@@ -209,7 +210,7 @@ export function SegmentRow(props: SegmentRowProps): React.ReactElement {
   const focused = props.focusedId === segment.id;
   useEffect(() => {
     if (focused && segment.type !== 'clip') row.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-  }, [focused, segment.type]);
+  }, [focused, segment.type, props.focusNonce]);
   if (segment.type === 'clip') return <ClipRow {...props} segment={segment} focused={props.focusedId === segment.id} />;
   const url =
     segment.type === 'speech' && state?.cached ? props.fileUrl(`${props.cacheDirectory}/${state.key}.mp3`) : undefined;

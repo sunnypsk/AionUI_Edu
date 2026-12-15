@@ -95,7 +95,28 @@ export async function reviewMix(
           to = Math.min(end, round(start + f.end));
         if (from < offset || from >= offset + 230 || from >= to) continue;
         const entry = local.find((e) => e.start <= from && e.end > from);
-        findings.push({ ...f, start: from, end: to, segmentId: entry?.segmentId });
+        const { expected, heard, ...details } = f;
+        const finding: AudioFinding = { ...details, start: from, end: to, segmentId: entry?.segmentId };
+        const segment = entry?.segmentId ? segments.get(entry.segmentId) : undefined;
+        // Resolve against this actual play, including preceding gaps and measured speech durations.
+        if (entry && to <= entry.end && segment) {
+          const original =
+            segment.type === 'speech'
+              ? segment.text
+              : segment.type === 'clip' && segment.transcript?.verified
+                ? segment.transcript.text
+                : undefined;
+          if (expected.trim() && original?.includes(expected) && (heard.trim() || f.kind === 'omission')) {
+            finding.expected = expected;
+            finding.heard = heard;
+          }
+          if (segment.type === 'clip') {
+            const start = round(segment.start + from - entry.start);
+            const end = Math.min(segment.end, round(segment.start + to - entry.start));
+            if (start >= segment.start && start < end) finding.sourceRange = { start, end };
+          }
+        }
+        findings.push(finding);
       }
     } catch {
       signal.throwIfAborted();

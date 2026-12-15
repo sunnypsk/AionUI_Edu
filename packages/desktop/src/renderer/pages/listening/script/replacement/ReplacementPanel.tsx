@@ -22,6 +22,7 @@ export type ReplacementContext = {
   unavailable?: string;
   defaultVoice: AudioVoice;
   fileUrl: (path: string) => string | undefined;
+  request?: { clipId: string; nonce: number; marks?: RangeMarks; text?: string };
   phrase?: string;
   onLocate?: (clipId: string, phrase: string) => Promise<string | undefined>;
   onPreview: (request: ReplacementRequest) => Promise<string | undefined>;
@@ -39,8 +40,14 @@ export function ReplacementPanel({
   clip,
   sourceUrl,
   initialMarks,
+  hideTitle,
   ...context
-}: ReplacementContext & { clip: Clip; sourceUrl: string; initialMarks?: RangeMarks }): React.ReactElement {
+}: ReplacementContext & {
+  clip: Clip;
+  sourceUrl: string;
+  hideTitle?: boolean;
+  initialMarks?: RangeMarks;
+}): React.ReactElement {
   const { t } = useTranslation();
   const [search, setSearch] = useState<{ id: string; phrase: string }>();
   const [locating, setLocating] = useState(false);
@@ -58,7 +65,12 @@ export function ReplacementPanel({
     }
   };
   const [marks, setMarks] = useState<RangeMarks>(initialMarks ?? {});
-  const [text, setText] = useState('');
+  const requested = context.request?.clipId === clip.id;
+  const [text, setText] = useState(requested ? (context.request?.text ?? '') : '');
+  const root = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    if (requested) root.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [requested]);
   const [voice, setVoice] = useState<AudioVoice>(context.defaultVoice);
   const [taskId, setTaskId] = useState<string>();
   const [starting, setStarting] = useState(false);
@@ -94,10 +106,10 @@ export function ReplacementPanel({
   };
 
   return (
-    <section className={styles.replacement} aria-label={t('messages.listening.replace.title')}>
-      <div className={styles.replacementTitle}>{t('messages.listening.replace.title')}</div>
+    <section ref={root} className={styles.replacement} aria-label={t('messages.listening.replace.title')}>
+      {!hideTitle && <div className={styles.replacementTitle}>{t('messages.listening.replace.title')}</div>}
       <div className={styles.markHint}>{t('messages.listening.replace.disclosure')}</div>
-      {context.onLocate && (
+      {context.onLocate && (!initialMarks || phrase) && (
         <Space size={6} wrap>
           <span className={styles.markHint}>{t('messages.listening.review.hint')}</span>
           {phrase && phrase.length <= 500 && (

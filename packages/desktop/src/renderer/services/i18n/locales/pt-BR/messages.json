@@ -254,6 +254,12 @@
       "sourceError": "Parte do áudio não pôde ser carregada; esse trecho será reproduzido em silêncio."
     },
     "review": {
+      "panel": "Revisão por IA",
+      "pending": "Pendentes · {{count}}",
+      "expected": "Roteiro",
+      "heard": "Gravação",
+      "replace": "Substituir",
+      "position": "Posição de reprodução",
       "hint": "Pesquise as palavras acima e ouça novamente. Confira o trecho sugerido antes de substituí-lo.",
       "locate": "Localizar “{{phrase}}”",
       "title": "Revisão da gravação completa",

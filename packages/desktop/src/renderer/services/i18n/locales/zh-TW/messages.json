@@ -254,6 +254,12 @@
       "sourceError": "部分音訊無法載入，該部分會以靜音代替。"
     },
     "review": {
+      "panel": "AI Review",
+      "pending": "待處理 {{count}} 項",
+      "expected": "原稿",
+      "heard": "實際讀音",
+      "replace": "替換",
+      "position": "播放位置",
       "hint": "在上方搜尋字句，再讓 Codex 重聽。替換前請試聽並核對建議範圍。",
       "locate": "重聽並定位「{{phrase}}」",
       "title": "整段錄音檢查",

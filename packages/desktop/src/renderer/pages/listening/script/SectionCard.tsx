@@ -9,6 +9,8 @@ import { SegmentRow, type SegmentRowProps } from './SegmentRow';
 import styles from '@/renderer/pages/listening/ListeningPage.module.css';
 
 export type SectionCardProps = {
+  speakers?: import('./speakers').Speakers;
+  activeId?: string;
   section: ListeningSection;
   index: number;
   count: number;
@@ -58,6 +60,18 @@ export function SectionCard(props: SectionCardProps): React.ReactElement {
     if (focus.id === section.id) card.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- react to each new focus request only.
   }, [focus]);
+  useEffect(() => {
+    if (!props.activeId || !section.segments.some((segment) => segment.id === props.activeId)) return;
+    setOpen(true);
+    const node = card.current;
+    const frame = requestAnimationFrame(() => {
+      const row = Array.from(node?.querySelectorAll<HTMLElement>('[data-script-row]') ?? []).find(
+        (el) => el.dataset.scriptRow === props.activeId
+      );
+      row?.scrollIntoView?.({ block: 'nearest' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [props.activeId, section.id]);
   const number = (field: 'plays' | 'gapBetweenPlays' | 'gapAfter', min: number, max: number, precision = 0) => (
     <InputNumber
       size='small'
@@ -150,9 +164,28 @@ export function SectionCard(props: SectionCardProps): React.ReactElement {
               key={segment.id}
               className={styles.scriptRow}
               data-script-row={segment.id}
+              data-active={props.activeId === segment.id}
+              data-tone={props.speakers?.get(segment.id)?.tone}
               data-selected={props.selectedIds?.includes(segment.id) ? 'true' : 'false'}
               onClick={(event) => props.onSelectSegment?.(segment.id, event.shiftKey)}
             >
+              {props.speakers?.has(segment.id) && (
+                <div className={styles.byline}>
+                  <Button
+                    size='mini'
+                    type='text'
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      props.onSelectSegment?.(segment.id, 'shiftKey' in event && !!event.shiftKey);
+                    }}
+                  >
+                    <span aria-hidden='true' className={styles.avatar}>
+                      {Array.from(props.speakers.get(segment.id)!.name)[0]}
+                    </span>
+                    {props.speakers.get(segment.id)!.name}
+                  </Button>
+                </div>
+              )}
               <SegmentRow
                 {...props.rowContext}
                 segment={segment}
@@ -166,6 +199,7 @@ export function SectionCard(props: SectionCardProps): React.ReactElement {
                 onRemove={() => props.onSegmentRemove(segment.id)}
                 onAcceptQa={(accepted) => props.onAcceptQa(segment.id, accepted)}
                 focusedId={focusedSegment}
+                focusNonce={focus?.nonce}
               />
             </div>
           ))}

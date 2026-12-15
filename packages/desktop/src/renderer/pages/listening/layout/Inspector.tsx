@@ -107,6 +107,15 @@ export function Inspector(props: InspectorProps): React.ReactElement {
       props.view === 'script' ? (
         <Space direction='vertical' size={4}>
           <div className={styles.inspectorTitle}>{t(`messages.listening.types.${segment.type}`)}</div>
+          {segment.type === 'clip' && (
+            <>
+              {segment.analysis?.speaker && <strong>{segment.analysis.speaker}</strong>}
+              <div>
+                {formatTimestamp(segment.start)}–{formatTimestamp(segment.end)}
+              </div>
+              <div className={styles.clipFile}>{segment.path.split('/').pop()}</div>
+            </>
+          )}
           {segmentState?.duration !== undefined && <div>{formatTimestamp(segmentState.duration)}</div>}
           {segment.type === 'speech' && (
             <GenerateButton id={id} generated={!!segmentState?.cached} context={props.row.generation} />

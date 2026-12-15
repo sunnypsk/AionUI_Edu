@@ -254,6 +254,12 @@
       "sourceError": "일부 오디오를 불러올 수 없어 해당 부분은 무음으로 재생됩니다."
     },
     "review": {
+      "panel": "AI 검토",
+      "pending": "대기 중 {{count}}건",
+      "expected": "원고",
+      "heard": "실제 발음",
+      "replace": "바꾸기",
+      "position": "재생 위치",
       "hint": "위에서 단어를 검색하고 다시 들어보세요. 교체 전에 제안된 구간을 확인하세요.",
       "locate": "‘{{phrase}}’ 위치 찾기",
       "title": "전체 녹음 검토",

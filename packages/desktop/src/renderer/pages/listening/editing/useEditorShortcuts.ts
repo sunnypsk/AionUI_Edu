@@ -10,7 +10,8 @@ export type ShortcutHandlers = {
   saveNow: () => void;
 };
 
-const TYPING = 'input, textarea, select, [contenteditable="true"], [role="combobox"], [role="textbox"]';
+const TYPING =
+  'input, textarea, select, [contenteditable="true"], [role="combobox"], [role="textbox"], [role="slider"], [role="separator"]';
 
 /** Whether a key event belongs to a text field or an open dialog rather than the editor. */
 function ignored(event: KeyboardEvent): boolean {

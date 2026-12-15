@@ -6,6 +6,7 @@ import {
   listeningProjectSchema,
   type ListeningTimeline,
 } from '../../../../../desktop/src/common/types/platform/listeningProject.ts';
+import { reviewMix } from '../editing/review.js';
 import type { TrackMedia } from '../ffmpeg.js';
 import { layoutTimeline, sequenceTrack } from '../../../../../desktop/src/common/types/platform/listeningTimeline.ts';
 import { generateSegments, renderTrack, SEGMENT_CACHE, type TrackServices } from '../render.js';
@@ -81,6 +82,66 @@ describe('listening track rendering', () => {
     },
     { id: 'end', segments: [{ id: 'c', type: 'chime', preset: 'end' }] },
   ];
+
+  it('maps a repeated clip to source seconds and never invents script or cross-cut replacements', async () => {
+    const project = listeningProjectSchema.parse({
+      version: 1,
+      title: 'Review',
+      sections: [
+        {
+          id: 's',
+          plays: 2,
+          gapBetweenPlays: 1,
+          segments: [
+            {
+              id: 'c',
+              type: 'clip',
+              path: 'source.mp3',
+              start: 20,
+              end: 24,
+              transcript: { source: 'teacher', verified: true, text: 'The green umbrella' },
+            },
+          ],
+        },
+      ],
+    });
+    const finding = {
+      kind: 'wording',
+      detail: 'Wrong color',
+      suggestion: 'Change it',
+      expected: 'green',
+      heard: 'purple',
+    };
+    const listener = {
+      cut: vi.fn(),
+      infer: async () =>
+        JSON.stringify({
+          findings: [
+            { ...finding, start: 0.5, end: 1, expected: 'invented' },
+            { ...finding, start: 3.8, end: 4.1 },
+            { ...finding, start: 6.5, end: 7 },
+          ],
+        }),
+    };
+    const result = await reviewMix(
+      { listener, file: 'track.mp3', directory: root, signal: new AbortController().signal },
+      project,
+      [
+        { sectionId: 's', segmentId: 'c', type: 'clip', play: 1, start: 0, end: 4 },
+        { sectionId: 's', type: 'gap', play: 1, start: 4, end: 5 },
+        { sectionId: 's', segmentId: 'c', type: 'clip', play: 2, start: 5, end: 9 },
+      ],
+      9
+    );
+    expect(result.incomplete).toBe(false);
+    expect(result.findings[0]).not.toHaveProperty('expected');
+    expect(result.findings[1]).not.toHaveProperty('sourceRange');
+    expect(result.findings[2]).toMatchObject({
+      expected: 'green',
+      heard: 'purple',
+      sourceRange: { start: 21.5, end: 22 },
+    });
+  });
 
   it('checks the assembled audio, maps findings to the timeline and keeps the mix unchanged', async () => {
     const finding = { start: 0.2, end: 0.8, kind: 'splice', detail: 'Click', suggestion: 'Trim near silence' };

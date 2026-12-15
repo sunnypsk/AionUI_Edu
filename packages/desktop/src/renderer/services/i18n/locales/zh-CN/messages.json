@@ -254,6 +254,12 @@
       "sourceError": "部分音频无法加载，该部分将以静音代替。"
     },
     "review": {
+      "panel": "AI Review",
+      "pending": "待处理 {{count}} 项",
+      "expected": "原稿",
+      "heard": "实际读音",
+      "replace": "替换",
+      "position": "播放位置",
       "hint": "在上方搜索字句，再让 Codex 重听。替换前请试听并核对建议范围。",
       "locate": "重听并定位“{{phrase}}”",
       "title": "整段录音检查",

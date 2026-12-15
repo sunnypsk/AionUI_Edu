@@ -20,6 +20,8 @@ const review = z.object({
         kind: z.enum(['omission', 'wording', 'cantonese', 'english', 'pace', 'pause', 'noise', 'splice', 'speaker']),
         detail: z.string().min(1).max(400),
         suggestion: z.string().min(1).max(400),
+        expected: z.string().max(400).prefault(''),
+        heard: z.string().max(400).prefault(''),
       })
     )
     .max(40),
@@ -113,6 +115,7 @@ export async function checkMix(infer: Inference, file: string, signal: AbortSign
     [
       'Review this finished listening exam for students. Report only audible issues with specific evidence and a practical suggestion in the main language of the recording (Traditional Chinese for Cantonese). Empty findings if none.',
       'Check omitted or wrong words against supplied script only, Cantonese polyphones, English pronunciation, pace, unnatural pauses, distracting noise, abrupt splices and inconsistent voices for the same role. Respect intentional repeats, answer time, language switches, accents, and speaker changes. Do not report a clean exam cue tone, designated chime or answer pause as noise or an editing defect. Ignore incomplete words at excerpt edges.',
+      'For wording, pronunciation or omission issues quote the exact affected script words in expected and what is actually audible in heard. Mark the interval of these words only. Use empty strings when unavailable or inapplicable. Never infer a script from audio.',
       'Timeline data (times relative to excerpt, no script means no wording comparison) ' + script,
     ].join(' ')
   );

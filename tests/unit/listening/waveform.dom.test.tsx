@@ -35,6 +35,14 @@ describe('Waveform', () => {
 });
 
 describe('useZoom', () => {
+  it('fits short recordings until the user chooses a zoom level', () => {
+    const { result } = renderHook(() => useZoom());
+    act(() => result.current.fit(802, 10));
+    expect(result.current.pxPerSec).toBe(80);
+    act(() => result.current.setPxPerSec(25));
+    act(() => result.current.fit(902, 10));
+    expect(result.current.pxPerSec).toBe(25);
+  });
   it('zooms with Ctrl or Cmd and the wheel, clamped to the allowed range', () => {
     const { result } = renderHook(() => useZoom());
     expect(result.current.pxPerSec).toBe(ZOOM.DEFAULT_PX_PER_SEC);

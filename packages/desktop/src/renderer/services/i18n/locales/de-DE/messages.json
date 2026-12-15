@@ -254,6 +254,12 @@
       "sourceError": "Einige Audiodaten konnten nicht geladen werden. Diese Teile bleiben stumm."
     },
     "review": {
+      "panel": "KI-Prüfung",
+      "pending": "Offen · {{count}}",
+      "expected": "Skript",
+      "heard": "Aufnahme",
+      "replace": "Ersetzen",
+      "position": "Wiedergabeposition",
       "hint": "Oben nach Wörtern suchen und erneut anhören. Vor dem Ersetzen den vorgeschlagenen Bereich prüfen.",
       "locate": "„{{phrase}}“ finden",
       "title": "Gesamte Aufnahme prüfen",
